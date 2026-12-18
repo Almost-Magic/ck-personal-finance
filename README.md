@@ -35,3 +35,9 @@ The cockpit file contains nine tests. The full suite also retains credential, up
 ## Historical story-flow tools
 
 Install the optional `docs` dependencies to run `tools/build_ck_personal_finance_story_flow_v0_4.py`, `tools/build_ck_personal_finance_story_flow_v0_5.py` or `tools/build_ckpf_story_doc.py`. Outputs go beneath this repository's `reports` directory. These generators preserve historical product narratives; their deployment, provider and QA claims are not current runtime evidence. Referenced historical screenshots are optional and are not part of this extraction.
+
+## Licence
+
+CK Personal Finance is **source-available for non-commercial use** under the [PolyForm Noncommercial License 1.0.0](LICENSE). You may use, change and share it for any non-commercial purpose, including personal use and use by charitable, educational, public health, and government organisations. Commercial use needs a separate written licence from Almost Magic Tech Lab.
+
+Third-party components keep their own licences. This includes any OCR runtime bundled with a packaged Windows build, whose licence files ship with that bundle.
