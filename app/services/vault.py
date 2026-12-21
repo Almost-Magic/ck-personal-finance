@@ -233,8 +233,10 @@ def disable_db_encryption(password: str) -> dict[str, Any]:
 def lock_records() -> dict[str, Any]:
     if not DB_ENC.exists():
         raise ValueError("Encryption of your saved records is not on.")
-    if _db_key is None:
+    if _db_key is None and not DB_FILE.exists():
         raise ValueError("Your records are already locked.")
+    if _db_key is None:
+        raise ValueError("Enter your vault password once (Unlock) so the records can be sealed again.")
     _session_only_end()
     seal_db(keep_plain=False)
     lock_vault()

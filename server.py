@@ -135,8 +135,29 @@ def _seal_on_exit():
 
 
 import atexit as _atexit
+
+if os.name == "nt":
+    try:
+        import ctypes as _ctypes
+        _CTRL_HANDLER = _ctypes.WINFUNCTYPE(_ctypes.c_int, _ctypes.c_ulong)
+
+        def _console_event(ctrl_type):
+            # 0 Ctrl+C, 1 Ctrl+Break, 2 console window closed, 5 logoff, 6 shutdown
+            if ctrl_type in (2, 5, 6):
+                _seal_on_exit()
+            return 0
+
+        _console_handler_ref = _CTRL_HANDLER(_console_event)
+        _ctypes.windll.kernel32.SetConsoleCtrlHandler(_console_handler_ref, True)
+    except Exception:
+        pass
 import signal as _signal
 _atexit.register(_seal_on_exit)
+
+
+@app.on_event("shutdown")
+async def _shutdown_seal():
+    _seal_on_exit()
 
 
 def _signal_exit(signum, frame):
