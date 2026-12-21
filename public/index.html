@@ -18,7 +18,7 @@
             --line-soft: #29271f;
             --text: #f0eee7;
             --muted: #b9b1a0;
-            --dim: #817968;
+            --dim: #b2a58e;
             --accent: #c9a96e;
             --accent-2: #8ea78f;
             --risk: #dc8f86;
@@ -164,10 +164,9 @@
         }
         main {
             min-width: 0;
-            padding: 18px 20px 18px;
-            overflow: hidden;
-            display: grid;
-            grid-template-rows: auto auto auto auto minmax(0, 1fr);
+            padding: 18px 20px 9em;
+            overflow: auto;
+            display: block;
         }
         details {
             border-bottom: 1px solid var(--line-soft);
@@ -247,8 +246,9 @@
         }
         .metric span { color: var(--muted); }
         .content-grid {
+            align-items: start;
             display: grid;
-            grid-template-columns: minmax(0, 1.18fr) minmax(280px, 0.82fr);
+            grid-template-columns: minmax(0, 1.18fr) minmax(320px, 0.82fr);
             gap: 14px;
             min-height: 0;
         }
@@ -263,8 +263,8 @@
             display: grid;
             align-content: start;
             gap: 10px;
-            max-height: 100%;
-            overflow: hidden;
+            max-height: none;
+            overflow: visible;
         }
         .row-list {
             display: grid;
@@ -278,7 +278,8 @@
             align-items: center;
             padding: 11px;
         }
-        .row-panel p { margin-bottom: 0; }
+        .row-panel > div { min-width: 0; }
+        .row-panel p { margin-bottom: 0; overflow-wrap: anywhere; }
         .mini-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -364,9 +365,12 @@
             background: #121510;
             overflow-wrap: anywhere;
         }
+        @media (max-width: 1400px) {
+            .content-grid { grid-template-columns: 1fr; }
+        }
         @media (max-width: 1180px) {
             body { overflow: auto; }
-            .app-shell { height: auto; min-height: 100dvh; overflow: visible; }
+            .app-shell { height: auto; min-height: 100dvh; overflow: visible; padding-bottom: 9em; }
             .topbar, .layout, .content-grid { grid-template-columns: 1fr; }
             main { overflow: visible; }
             .left-nav, .inspector { border: 0; border-bottom: 1px solid var(--line); }
@@ -375,7 +379,12 @@
             .amtl-logo { width: 148px; }
         }
         @media (max-width: 660px) {
+            .left-nav, .seal-wrap { display: none; }
+            .rhythm .prompt, .prompt-source { display: none; }
+            .segments, .subtabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
+
             .topbar, main, .left-nav, .inspector { padding: 12px; }
+            main { padding-bottom: 9em; }
             .brand-strip { align-items: center; flex-direction: row; gap: 9px; }
             .identity { width: auto; min-width: 0; gap: 8px; }
             .amtl-logo { width: 118px; }
@@ -384,6 +393,16 @@
             .seal { width: 82px; height: 82px; }
             .metrics, .mini-grid, .screen-head, .timeline { grid-template-columns: 1fr; }
             .segment, .tab-button, .action, .visual-button, .metric { width: 100%; }
+        }
+    
+        @media (max-width: 640px) {
+            body button, body select, body input, body textarea { min-height: 44px !important; padding-top: 10px !important; padding-bottom: 10px !important; }
+            body a[href] { min-height: 44px; display: inline-flex; align-items: center; }
+            body summary, body [role="button"] { min-height: 44px !important; }
+            #ck-import-btn, #ck-privacy-btn { min-height: 44px !important; min-width: 44px; }
+            #ck-privacy-wrap, #ck-import-panel, #ck-inline-confirm { max-width: calc(100vw - 16px) !important; }
+            #ck-privacy-wrap *, #ck-import-panel *, #ck-inline-confirm * { font-size: 14px; }
+            #ck-privacy-wrap button, #ck-import-panel button, #ck-import-panel select, #ck-import-panel input, #ck-inline-confirm button { min-height: 44px !important; }
         }
     </style>
 </head>
@@ -439,7 +458,7 @@
                 <section class="metrics" id="metricGrid" aria-label="Clickable review counts"></section>
 
                 <section class="content-grid">
-                    <div class="panel">
+                    <div class="panel" id="storedDetailPanel" tabindex="-1">
                         <div>
                             <div class="meta" id="activeTabLabel">Today</div>
                             <h2 id="workTitle">Needs attention today</h2>
@@ -448,7 +467,7 @@
                         <div id="workList" class="row-list"></div>
                         <div class="quick-actions" id="actionBar"></div>
                         <div class="visual-shelf" id="visualShelf"></div>
-                        <div class="output" id="actionOutput">Choose a private review action. Nothing is sent anywhere.</div>
+                        <div class="output" id="actionOutput">Choose a private review action. Stored on this local server.</div>
                     </div>
                     <div class="panel">
                         <div>
@@ -535,7 +554,7 @@
             drilldown: null,
             helperKey: "why",
             visual: null,
-            lastAction: "Choose a private review action. Nothing is sent anywhere."
+            lastAction: "Choose a private review action. Stored on this local server."
         };
         const API_BASE = location.hostname.toLowerCase() === "amtl" && location.pathname.startsWith("/sak/finance")
             ? "/sak/finance"
@@ -584,12 +603,13 @@
                 open: false,
                 question: "Where is money going?",
                 tabs: [
+                    { id: "accounts", label: "Accounts", surface: "accounts", title: "Accounts", copy: "Stored account balances and their source labels." },
                     { id: "transactions", label: "Transactions", surface: "cashflow", title: "Transactions", copy: "Rows, merchants, source freshness, and receipt links without bank-provider writes." },
-                    { id: "bills", label: "Bills", surface: "reminders", title: "Bills", copy: "Upcoming bills, pressure days, reminders, and exact named rows." },
-                    { id: "subscriptions", label: "Subscriptions", surface: "scenarios", title: "Subscriptions", copy: "Find recurring payments, trial endings, price changes, annual cost, and cancellation routes." },
-                    { id: "refunds", label: "Refunds", surface: "reports", title: "Refunds", copy: "Expected refunds, received refunds, and follow-up reminders." },
-                    { id: "fees", label: "Fees and duplicates", surface: "cashflow", title: "Fees and duplicates", copy: "Find bank fees, duplicate charges, price changes, and unusual merchant rows." },
-                    { id: "merchants", label: "Merchants", surface: "accounts", title: "Merchants", copy: "Decode messy merchant labels and remember user names for them." }
+                    { id: "bills", label: "Bills", surface: "bills", title: "Bills", copy: "Upcoming bills, pressure days, reminders, and exact named rows." },
+                    { id: "subscriptions", label: "Subscriptions", surface: "subscriptions", title: "Subscriptions", copy: "Find recurring payments, trial endings, price changes, annual cost, and cancellation routes." },
+                    { id: "refunds", label: "Refunds", surface: "refunds", title: "Refunds", copy: "Expected refunds, received refunds, and follow-up reminders." },
+                    { id: "fees", label: "Fees and duplicates", surface: "fees", title: "Fees and duplicates", copy: "Find bank fees, duplicate charges, price changes, and unusual merchant rows." },
+                    { id: "merchants", label: "Merchants", surface: "merchants", title: "Merchants", copy: "Decode messy merchant labels and remember user names for them." }
                 ]
             },
             {
@@ -598,12 +618,20 @@
                 open: false,
                 question: "What happens next?",
                 tabs: [
-                    { id: "forecast", label: "Forecast", surface: "scenarios", title: "Forecast", copy: "Month-end, 30-day, bill pressure, and buffer forecasts with assumptions shown only when opened." },
+                    { id: "debt", label: "Debt", surface: "debt", title: "Debt", copy: "Stored balances and planned repayments." },
+                    { id: "forecast", label: "Forecast", surface: "forecast", title: "Forecast", copy: "Month-end, 30-day, bill pressure, and buffer forecasts with assumptions shown only when opened." },
                     { id: "run-rate", label: "Monthly run rate", surface: "budget", title: "Monthly run rate", copy: "Daily pace, category pace, and comfort-target drift without shame language." },
                     { id: "scenarios", label: "Scenario planner", surface: "scenarios", title: "Scenario planner", copy: "Try a choice privately before taking any real-world action." },
-                    { id: "safe-to-spend", label: "Safe-to-spend", surface: "cashflow", title: "Safe-to-spend", copy: "A careful estimate, not an instruction or regulated advice." },
+                    { id: "safe-to-spend", label: "Safe-to-spend", surface: "safe-to-spend", title: "Safe-to-spend", copy: "A careful estimate, not an instruction or regulated advice." },
                     { id: "sinking-funds", label: "Sinking funds", surface: "goals", title: "Sinking funds", copy: "Turn annual costs into monthly set-aside rhythms." },
+                    { id: "budget", label: "Budget vs actual", surface: "budget", title: "Budget vs actual", copy: "Set a monthly budget and see variance and the forecast line by category." },
                     { id: "goals", label: "Goals", surface: "goals", title: "Goals", copy: "Comfort targets, future dates, and small repeated actions." },
+                    { id: "net-worth", label: "Net worth", surface: "accounts", title: "Net worth", copy: "Assets, liabilities and net worth over time." },
+                    { id: "investments", label: "Investments", surface: "accounts", title: "Investments", copy: "Holdings and purchase lots. Prices are the figures you enter." },
+                    { id: "cgt", label: "CGT", surface: "tax", title: "CGT", copy: "Australian CGT disposal wizard with FIFO, LIFO and specific identification." },
+                    { id: "super", label: "Super and HECS", surface: "accounts", title: "Super and HECS", copy: "Super funds, fees, projection and HECS threshold." },
+                    { id: "tax-estimate", label: "Tax estimate", surface: "tax", title: "Tax estimate", copy: "Personal tax estimate with franking credits." },
+                    { id: "insurance", label: "Insurance", surface: "reminders", title: "Insurance", copy: "Personal policies, renewals and cover gaps." },
                     { id: "reminders", label: "Reminders", surface: "reminders", title: "Reminders", copy: "Private reminders for reviews, bills, refunds, trials, and notice periods." }
                 ]
             },
@@ -614,6 +642,9 @@
                 question: "What can help me find or fix things?",
                 tabs: [
                     { id: "money-tools", label: "Money tools", surface: "budget", title: "Money tools", copy: "Small tools appear as buttons: find, check, match, track, explain, and remember." },
+                    { id: "calculators", label: "Calculators", surface: "budget", title: "Calculators", copy: "Fifteen session-only calculators. Results are not stored." },
+                    { id: "vault", label: "Vault", surface: "admin", title: "Vault", copy: "Optional encrypted vault and session-only mode." },
+                    { id: "sms-drafts", label: "Text reminders", surface: "reminders", title: "Text reminders", copy: "Prepare text message reminders on this computer. Nothing is sent unless you set up TextBee and approve each message." },
                     { id: "import", label: "Import", surface: "import-reconcile", title: "Import", copy: "Excel, CSV, PDF, receipt image, statement, and manual-note flows are mapped before anything is trusted." },
                     { id: "cancellation", label: "Cancellation finder", surface: "scenarios", title: "Cancellation finder", copy: "Find unsubscribe pages, platform-managed subscriptions, support scripts, and follow-up reminders." },
                     { id: "renewals", label: "Renewal centre", surface: "reminders", title: "Renewal centre", copy: "Annual renewals, notice periods, contracts, warranties, and return windows." },
@@ -628,6 +659,7 @@
                 open: false,
                 question: "Why does the app think this?",
                 tabs: [
+                    { id: "uploads", label: "Upload evidence", surface: "tax", title: "Upload evidence", copy: "Save a synthetic CSV or PDF on this local server for evidence review." },
                     { id: "evidence-search", label: "Sources & Search", surface: "tax", title: "Evidence search", copy: "Search approved documents and indexed source evidence." },
                     { id: "receipt-matcher", label: "Receipt matcher", surface: "tax", title: "Receipt matcher", copy: "Link receipts, invoices, PDFs, and imported rows to money objects." },
                     { id: "evidence-gaps", label: "Evidence gaps", surface: "tax", title: "Evidence gaps", copy: "Show what needs one more source, not as blame but as confidence repair." },
@@ -671,8 +703,8 @@
                 tabs: [
                     { id: "readiness", label: "Readiness", surface: "admin", title: "Readiness", copy: "Data store, source search, routes, browser checks, and review boundaries." },
                     { id: "privacy", label: "Privacy", surface: "admin", title: "Privacy", copy: "Private boundaries, provider gates, excluded NAS paths, and blocked external actions." },
-                    { id: "ai-routing", label: "AI routing", surface: "admin", title: "AI routing", copy: "OpenRouter free, modest, and full-expensive tiers selected by reasoning level." },
-                    { id: "data-sources", label: "Data sources", surface: "admin", title: "Data sources", copy: "Postgres, pgvector, approved documents, NAS receipts, and import source state." },
+                    { id: "ai-routing", label: "AI routing", surface: "admin", title: "AI routing", copy: "No external AI calls. The Ask feature uses a local model on this machine." },
+                    { id: "data-sources", label: "Data sources", surface: "admin", title: "Data sources", copy: "SQLite, local text search, uploads, and import source state." },
                     { id: "delivery-matrix", label: "Delivery matrix", surface: "admin", title: "Delivery matrix", copy: "The implementation matrix lives here, not in the normal user screen." }
                 ]
             }
@@ -681,10 +713,23 @@
         const topSections = ["overview", "money-flow", "planning", "tools", "evidence", "chat", "reports", "admin"];
 
         const tabContent = {
+            accounts: {intro: "Balances from the local database.", rows: [["Accounts", "Stored", "Source labels identify synthetic balances."]], actions: ["openRows", "createReceipt", "createReport"], visuals: []},
+            budget: {intro: "Set a monthly budget and see variance and the forecast line.", rows: [["Budget vs actual", "Working", "Variance by category from imported spending."]], actions: ["openRows"], visuals: []},
+            "net-worth": {intro: "Assets, liabilities and net worth over time.", rows: [["Net worth", "Working", "Snapshot history is saved when you ask."]], actions: ["openRows"], visuals: []},
+            investments: {intro: "Holdings and purchase lots. Prices are the figures you enter.", rows: [["Portfolio", "Working", "No live price feed."]], actions: ["openRows"], visuals: []},
+            cgt: {intro: "Australian CGT disposal wizard.", rows: [["CGT", "Working", "FIFO, LIFO and specific identification."]], actions: ["openRows"], visuals: []},
+            super: {intro: "Super funds, fees, projection and HECS.", rows: [["Super", "Working", "Manual balances only."]], actions: ["openRows"], visuals: []},
+            "tax-estimate": {intro: "Personal tax estimate with franking credits.", rows: [["Tax estimate", "Working", "Estimate only, not tax advice."]], actions: ["openRows"], visuals: []},
+            insurance: {intro: "Personal policies, renewals and cover gaps.", rows: [["Insurance", "Working", "Renewal alerts stay in the app."]], actions: ["openRows"], visuals: []},
+            calculators: {intro: "Fifteen session-only calculators. Results are not stored.", rows: [["Calculators", "Working", "Loan, mortgage, stamp duty and others."]], actions: ["openRows"], visuals: []},
+            vault: {intro: "Optional encrypted vault and session-only mode.", rows: [["Vault", "Working", "AES-256-GCM and Argon2id."]], actions: ["openRows"], visuals: []},
+            "sms-drafts": {intro: "Prepare text message reminders on this computer. Nothing is sent unless you set up TextBee and approve each message.", rows: [["Text reminders", "Local drafts", "Nothing is sent from this screen unless you approve it."]], actions: [], visuals: []},
+            debt: {intro: "Repayment records for review. No payment is made.", rows: [["Debt plans", "Stored", "Review amounts before making a decision."]], actions: ["openRows", "createReceipt"], visuals: []},
+            uploads: {intro: "Upload evidence for search. Transaction reconciliation is not performed.", rows: [["CSV or PDF", "Local", "Use fictional files in this demo."]], actions: ["uploadFile", "searchEvidence"], visuals: []},
             today: {
                 intro: "The first screen answers: what matters today, what changed, what is backed by evidence, and what can safely happen next.",
                 rows: [
-                    ["Today’s money pulse", "One calm sentence", "Review reminders, debt scenario, and evidence before deciding."],
+                    ["Today money pulse", "One calm sentence", "Review reminders, debt scenario, and evidence before deciding."],
                     ["Needs attention", "3 named rows", "Tax evidence review, credit card clean-down, and private health review."],
                     ["Safe next step", "Review first", "Open exact rows, then create an activity record if the decision should be remembered."]
                 ],
@@ -722,11 +767,9 @@
                 visuals: ["evidenceChain"]
             },
             transactions: {
-                intro: "Transactions are treated as evidence-bearing rows, not anonymous lines.",
+                intro: "Rows from statements you import (CSV or PDF), stored on this server only.",
                 rows: [
-                    ["Merchant decoder", "Field helper", "APPLE.COM/BILL, PAYPAL, STRIPE, Amazon, and square labels can be explained and remembered."],
-                    ["Receipt link", "Evidence", "Every transaction can show receipt, statement, import, or missing-evidence state."],
-                    ["Unusual charge", "Worth checking", "The app says worth reviewing, never shameful wording."]
+                    ["Statement imports", "Private", "Transactions come from your uploaded statements via the Import panel. Nothing leaves this server."]
                 ],
                 actions: ["openRows", "searchEvidence", "createReceipt"],
                 visuals: ["trend"]
@@ -862,13 +905,13 @@
                 visuals: ["evidenceChain"]
             },
             import: {
-                intro: "Imports accept the messy finance reality: Excel, CSV, PDF, receipts, statements, and notes.",
+                intro: "Import a bank statement (CSV or PDF): preview every row, confirm, or undo the whole batch. Nothing is committed before you say so.",
                 rows: [
-                    ["Excel and CSV", "Map columns", "Date, description, debit, credit, balance, account, category."],
-                    ["PDF bills", "Extract fields", "Merchant, amount, due date, account reference, billing period."],
-                    ["Import receipt", "Rollback state", "Preview before trusting; source confidence remains visible."]
+                    ["CSV and PDF", "Preview first", "Every row is shown with duplicates flagged before anything is written."],
+                    ["Your accounts", "Typed names", "Type a new account name for your real statements; SAMPLE demo accounts are rejected for imports."],
+                    ["Undo", "Whole batch", "The last import can be undone: its rows are removed and the balance change reversed."]
                 ],
-                actions: ["openRows", "createReceipt"],
+                actions: ["openImportPanel", "openRows"],
                 visuals: ["evidenceChain"]
             },
             cancellation: {
@@ -972,13 +1015,13 @@
                 visuals: ["evidenceChain"]
             },
             "ask-money": {
-                intro: "Chat is a second control surface over the same app, not a separate toy.",
+                intro: "Ask your money a question. A local model on this machine answers from your own rows - nothing is sent anywhere else.",
                 rows: [
-                    ["Ask", "Natural", "What changed this week? What should I review? What evidence supports this?"],
-                    ["Act", "Buttons", "Open rows, show evidence, create reminder, run scenario, generate report."],
-                    ["No guessing", "Safe", "If evidence is missing, the chat says so and offers search/import/reminder."]
+                    ["Ask", "Natural", "What changed this week? What should I review? What do I spend on groceries?"],
+                    ["Local only", "Private", "The model runs on this machine. Your rows never leave it."],
+                    ["Honest", "Grounded", "Answers use the records on this screen; missing data is said plainly. Not advice."]
                 ],
-                actions: ["routeAi", "searchEvidence", "openRows"],
+                actions: ["askMoney", "searchEvidence", "openRows"],
                 visuals: ["evidenceChain"]
             },
             "explain-this": {
@@ -1005,7 +1048,7 @@
                 intro: "Chat can search evidence and return source-backed snippets.",
                 rows: [
                     ["Search", "Private", "Searches approved evidence."],
-                    ["Summarise", "Gated", "OpenRouter is route-only unless explicitly executed and approved."],
+                    ["Summarise", "Gated", "External AI execution is disabled."],
                     ["Open rows", "Control", "The user can inspect the exact sources."]
                 ],
                 actions: ["searchEvidence", "routeAi"],
@@ -1094,8 +1137,8 @@
             readiness: {
                 intro: "Technical evidence stays behind Admin.",
                 rows: [
-                    ["Postgres", "Required", "SQLite is not a supported CK Personal Finance runtime path."],
-                    ["pgvector", "Active", "finance_document_evidence.embedding vector search."],
+                    ["SQLite", "Local", "Stored under CKPF_DATA_DIR."],
+                    ["Text search", "Local", "Search uploaded evidence text."],
                     ["Workshop and Beast", "Registered", "Port and friendly route status checked."]
                 ],
                 actions: ["runAudit", "showProof"],
@@ -1105,18 +1148,18 @@
                 intro: "Privacy states what the product will and will not do.",
                 rows: [
                     ["Private only", "Default", "No bank API, no payment, no external write."],
-                    ["AI provider", "OpenRouter", "Route-only by default; execution needs key and approval flags."],
+                    ["AI provider", "Local only", "No external model calls. The local model runs on this machine only."],
                     ["External blockers", "Honest", "Bank/CDR, source/customer writes, regulated advice, deploy/push/public release."]
                 ],
                 actions: ["copyPrivacy", "showProof"],
                 visuals: ["comparison"]
             },
             "ai-routing": {
-                intro: "AI routing is cost-aware and hidden from normal money screens.",
+                intro: "No external AI calls. A local model on this machine can answer questions from your rows; external providers cannot be enabled.",
                 rows: [
-                    ["Free", "Routine", "Small explanations and low reasoning tasks."],
-                    ["A little bit expensive", "Medium", "Scenario explanations and evidence summaries."],
-                    ["Full expensive", "Deep", "High reasoning only when enabled and approved."]
+                    ["Local review", "Available", "Read source rows and save your decision."],
+                    ["External models", "Disabled", "Execution flags cannot enable provider calls."],
+                    ["Advice", "Unavailable", "This demo does not make financial decisions for you."]
                 ],
                 actions: ["routeAi", "showProof"],
                 visuals: ["comparison"]
@@ -1124,9 +1167,9 @@
             "data-sources": {
                 intro: "Data sources describe what feeds the app.",
                 rows: [
-                    ["Postgres", "Runtime", "Active serious data path."],
+                    ["SQLite", "Runtime", "Local database; no server required."],
                     ["Approved docs", "Sources", "Product docs and evidence are indexed for search."],
-                    ["NAS", "Approved", "Only user-approved roots and exclusions."]
+                    ["NAS", "Disabled in demo", "Only synthetic repository evidence is used."]
                 ],
                 actions: ["indexNas", "searchEvidence", "showProof"],
                 visuals: ["evidenceChain"]
@@ -1134,8 +1177,8 @@
             "delivery-matrix": {
                 intro: "The matrix is evidence for operators, not normal-user content.",
                 rows: [
-                    ["Private workspace", "Preview", "Local rows still require commit-specific acceptance evidence."],
-                    ["Beyond private safe paths", "Not connected", "External destinations and live workflows are not verified."],
+                    ["Local demo", "Testing", "Record-backed actions are covered by the current test report."],
+                    ["Full product", "Incomplete", "Preview tabs need their workflows implemented and verified."],
                     ["True blockers", "External", "Need targets, credentials, contracts, or approval."]
                 ],
                 actions: ["runAudit", "showProof"],
@@ -1144,7 +1187,7 @@
         };
 
         const actionHandlers = {
-            openRows: { label: "Open exact rows", run: () => setOutput("Exact named rows are open in the right detail panel for this tab.") },
+            openRows: { label: "Open exact rows", run: () => { document.getElementById("detailTitle").scrollIntoView({block: "start"}); setOutput("The stored records below show the detail for this view."); } },
             createReceipt: { label: "Create review receipt", run: createReceipt },
             uploadFile: { label: "Upload CSV/PDF", run: uploadCsvPdf },
             searchEvidence: { label: "Search evidence", run: searchEvidence },
@@ -1153,7 +1196,9 @@
             routeAi: { label: "Route AI task", run: routeAiTask },
             runAudit: { label: "Run audit loop", run: runAudit },
             copyPrivacy: { label: "Copy privacy note", run: copyPrivacy },
-            showProof: { label: "Show readiness", run: () => selectTab("admin", "readiness") }
+            showProof: { label: "Show readiness", run: () => selectTab("admin", "readiness") },
+            askMoney: { label: "Ask (local model)", run: askMoney },
+            openImportPanel: { label: "Open import panel", run: () => { const b = document.getElementById("ck-import-btn"); if (b) { if (document.getElementById("ck-import-panel").style.display === "none") b.click(); b.scrollIntoView({block: "end"}); setOutput("Import panel: choose an account or type a new name, pick a CSV or PDF, preview, then confirm. SAMPLE accounts are rejected for imports."); } } }
         };
 
         const visualLabels = {
@@ -1195,7 +1240,45 @@
             return tabContent[state.tab] || tabContent.today;
         }
 
+        const calmPrimary = ["today", "import", "transactions", "budget", "bills", "goals", "ask-money", "monthly-story"];
+        let calmShowAll = false;
+        const allTabs = () => sections.flatMap((section) => section.tabs.map((tab) => ({ ...tab, section: section.id })));
+
         function renderNav() {
+            if (!calmShowAll) {
+                const tabs = allTabs();
+                const primary = calmPrimary.map((id) => tabs.find((tab) => tab.id === id)).filter(Boolean);
+                document.getElementById("leftNav").innerHTML = `
+                    <div class="meta">Start here</div>
+                    <div class="nav-items">
+                        ${primary.map((tab) => `
+                            <button class="nav-button ${state.tab === tab.id ? "active" : ""}" data-section="${tab.section}" data-tab="${tab.id}">
+                                ${escapeHtml(tab.label)}
+                            </button>
+                        `).join("")}
+                    </div>
+                    <details id="calmMore">
+                        <summary>More screens</summary>
+                        ${sections.map((section) => `
+                            <div class="meta">${escapeHtml(section.label)}</div>
+                            <div class="nav-items">
+                                ${section.tabs.filter((tab) => !calmPrimary.includes(tab.id)).map((tab) => `
+                                    <button class="nav-button ${state.tab === tab.id ? "active" : ""}" data-section="${section.id}" data-tab="${tab.id}">
+                                        ${escapeHtml(tab.label)}
+                                    </button>
+                                `).join("")}
+                            </div>
+                        `).join("")}
+                    </details>
+                    <p class="meta"><button type="button" class="nav-button" id="calmToggle">Show every screen</button></p>`;
+                const more = document.getElementById("calmMore");
+                if (!calmPrimary.includes(state.tab)) more.open = true;
+                document.getElementById("calmToggle").addEventListener("click", () => { calmShowAll = true; renderNav(); });
+                document.querySelectorAll(".nav-button[data-tab]").forEach((button) => {
+                    button.addEventListener("click", () => selectTab(button.dataset.section, button.dataset.tab));
+                });
+                return;
+            }
             document.getElementById("leftNav").innerHTML = sections.map((section) => `
                 <details ${section.id === state.section ? "open" : ""}>
                     <summary>${escapeHtml(section.label)}</summary>
@@ -1228,9 +1311,12 @@
         }
 
         function renderSubTabs() {
-            document.getElementById("subTabs").innerHTML = currentSection().tabs.map((tab) => `
+            const sectionTabs = currentSection().tabs;
+            const shownTabs = calmShowAll ? sectionTabs : sectionTabs.filter((tab) => calmPrimary.includes(tab.id) || tab.id === state.tab);
+            const hiddenCount = sectionTabs.length - shownTabs.length;
+            document.getElementById("subTabs").innerHTML = shownTabs.map((tab) => `
                 <button class="tab-button ${state.tab === tab.id ? "active" : ""}" data-subtab="${tab.id}">${escapeHtml(tab.label)}</button>
-            `).join("");
+            `).join("") + (hiddenCount > 0 ? `<span class="meta">${hiddenCount} more in More screens</span>` : "");
             document.querySelectorAll("[data-subtab]").forEach((button) => {
                 button.addEventListener("click", () => selectTab(state.section, button.dataset.subtab));
             });
@@ -1245,6 +1331,13 @@
             document.getElementById("timePart").textContent = new Intl.DateTimeFormat("en-AU", { hour: "2-digit", minute: "2-digit" }).format(now);
         }
 
+        async function requestJson(path, options) {
+            const response = await fetch(apiUrl(path), options);
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.detail || data.error || "The request failed. Please try again.");
+            return data;
+        }
+
         async function load() {
             formatLocalDate();
             renderNav();
@@ -1256,9 +1349,12 @@
             ]);
             state.cockpit = cockpit;
             state.actions = actions;
-            document.getElementById("weatherPart").textContent = cockpit.claim.preview_local_internal
-                ? "Weather/status: private workspace ready"
-                : "Weather/status: readiness check needed";
+            var dc0 = cockpit.persistence && cockpit.persistence.demo_data ? cockpit.persistence.demo_data.classification : null;
+            document.getElementById("weatherPart").textContent = !cockpit.claim.database_ready
+                ? "Status: database unavailable"
+                : (dc0 === "mixed" ? "Status: local database connected - your imported data plus labelled sample rows"
+                  : (dc0 === "demo_only" ? "Status: local demo database connected"
+                  : "Status: local database connected"));
             const wisdom = nextPrompt(cockpit);
             document.getElementById("promptSource").textContent = wisdom.source;
             document.getElementById("moneyPrompt").textContent = wisdom.text;
@@ -1274,7 +1370,7 @@
             const wisdom = financeWisdom[index];
             return {
                 source: wisdom.source,
-                text: `${wisdom.text} Today: ${reminders} reminders, ${evidence} evidence chunks, and only one opened tool at a time.`
+                text: `${wisdom.text} Today: ${reminders} review reminders (in-product, never sent), ${evidence} evidence chunks, and only one opened tool at a time.`
             };
         }
 
@@ -1288,7 +1384,12 @@
         }
 
         async function loadDrilldown(surface) {
-            state.drilldown = await fetch(apiUrl(`/api/personal-finance/drilldown/${encodeURIComponent(surface)}`)).then((response) => response.json());
+            try {
+                state.drilldown = await requestJson(`/api/personal-finance/drilldown/${encodeURIComponent(surface)}`);
+            } catch (error) {
+                state.drilldown = {named_rows: {}};
+                setOutput(error.message);
+            }
         }
 
         function render() {
@@ -1312,7 +1413,8 @@
             document.getElementById("breadcrumb").textContent = section.label;
             document.getElementById("screenTitle").textContent = tab.title;
             document.getElementById("screenCopy").textContent = tab.copy;
-            document.getElementById("modePill").textContent = state.cockpit?.claim.preview_local_internal ? "Private preview" : "Evidence check running";
+            var dcls = state.cockpit?.persistence?.demo_data?.classification;
+            document.getElementById("modePill").textContent = !state.cockpit?.claim.database_ready ? "Database unavailable" : (dcls === "mixed" ? "Local records (import + sample)" : (dcls === "demo_only" ? "Synthetic demo - local records" : "Local records"));
             document.getElementById("adminProofCard").classList.toggle("hidden", state.section !== "admin");
         }
 
@@ -1330,7 +1432,10 @@
                 </button>
             `).join("");
             document.querySelectorAll("[data-metric-section]").forEach((button) => {
-                button.addEventListener("click", () => selectTab(button.dataset.metricSection, button.dataset.metricTab));
+                button.addEventListener("click", async () => {
+                    await selectTab(button.dataset.metricSection, button.dataset.metricTab);
+                    document.getElementById("detailTitle").scrollIntoView({block: "start"});
+                });
             });
         }
 
@@ -1338,7 +1443,9 @@
             const content = currentContent();
             document.getElementById("activeTabLabel").textContent = currentTab().label;
             document.getElementById("workTitle").textContent = currentTab().title;
+            const implemented = Object.keys(tabContent).concat(["today","accounts","transactions","bills","subscriptions","goals","debt","reminders","scenarios","evidence-search","uploads","monthly-story","ai-routing","ask-money","import","forecast","safe-to-spend","fees","merchants","refunds","budget","net-worth","investments","cgt","super","tax-estimate","insurance","calculators","vault","changed","review-later","focus","run-rate","sinking-funds","cancellation","renewals","disputes","money-memory","rules","receipt-matcher","evidence-gaps","tax-pack","nas-sources","explain-this","build-scenario","find-evidence","forecast-report","subscription-report","renewals-report","evidence-report","refunds-report","spending-change-report","data-quality-report","readiness","privacy","data-sources","delivery-matrix"]);
             document.getElementById("workIntro").textContent = content.intro;
+            if (window.CKPFRound1) { window.CKPFRound1.renderTab(state.tab); }
             document.getElementById("workList").innerHTML = content.rows.slice(0, 1).map(([title, status, text]) => `
                 <article class="row-panel">
                     <div>
@@ -1353,15 +1460,69 @@
         function renderDetails() {
             const rows = state.drilldown?.named_rows || {};
             const list = [];
+            const detectedWhen = (row) => row.status === "active"
+                ? `next expected ~${row.next_expected} - an estimate from imported records, not a confirmed bill`
+                : (row.status === "stale"
+                    ? `expected ~${row.next_expected} - that date has passed; no newer matching transaction in imported records`
+                    : `historical projection: expected ~${row.next_expected} is long past; no newer matching transaction in imported records`);
+            if (rows.uploads && state.section === "evidence") rows.uploads.forEach((row) => list.push(["Upload receipt", `Record ${row.id}: ${row.original_filename} - ${row.indexed_chunks} indexed chunks (${row.created_at})`]));
+            if (rows.receipts) rows.receipts.forEach((row) => list.push(["Activity record", `Record ${row.id}: ${row.context} (${row.created_at})`]));
+            if (rows.transactions) rows.transactions.forEach((row) => list.push([row.source_state === "user_import" ? "Imported transaction" : "Sample transaction", `${row.date}: ${row.description} - ${money(row.amount)} (${row.category})`]));
+            if (rows.bills_detected) rows.bills_detected.forEach((row) => list.push(["Detected bill", `${row.merchant}: ${money(row.amount)} ${row.cadence}${row.variable_amount ? " (variable)" : ""}, seen ${row.times_seen}x, last seen ${row.last_date}, ${detectedWhen(row)}`]));
+            if (rows.subscriptions_detected) rows.subscriptions_detected.forEach((row) => list.push(["Detected subscription", `${row.merchant}: ${money(row.amount)} ${row.cadence}, seen ${row.times_seen}x, last seen ${row.last_date}, ${detectedWhen(row)} (${money(row.annual_cost)}/yr)`]));
+            if (rows.accounts) rows.accounts.forEach((row) => list.push(["Account", `${row.name}: ${money(row.current_balance)} - ${row.source_state}`]));
             if (rows.savings_goals) rows.savings_goals.forEach((row) => list.push(["Goal", `${row.name}: ${money(row.saved_amount)} saved of ${money(row.target_amount)}`]));
             if (rows.debt_plans) rows.debt_plans.forEach((row) => list.push(["Debt", `${row.name}: ${money(row.current_balance)} remaining, ${money(row.repayment_amount)} ${row.repayment_frequency}`]));
             if (rows.reminders) rows.reminders.forEach((row) => list.push(["Reminder", `${row.title}: ${row.due_date}, ${row.status}`]));
             if (rows.scenarios) rows.scenarios.forEach((row) => list.push(["Scenario", `${row.name}: ${row.scenario_type}`]));
             if (rows.reports) rows.reports.forEach((row) => list.push(["Report", `${row.title}: ${row.external_send_state}`]));
             if (rows.helpers) rows.helpers.slice(0, 4).forEach((row) => list.push(["Field helper", `${row.field_name}: ${row.micro_action}`]));
+            if (rows.import_batches) rows.import_batches.forEach((row) => list.push(["Import batch", `${row.original_filename}: ${row.rows_committed} rows, ${money(row.amount_total)} into ${row.account_name} - ${row.status}${row.undone_at ? " (undone " + row.undone_at + ")" : ""}`]));
+            const fc = rows.forecast;
+            if (fc && !fc.unavailable) {
+                list.push(["Forecast honesty", fc.honesty]);
+                if (fc.month_end) list.push(["Month-end estimate", `${money(fc.month_end.estimate)} on ${fc.month_end.end_date}: cash ${money(fc.month_end.cash_now)} + income ${money(fc.month_end.income_expected)} - committed ${money(fc.month_end.committed)} - variable ${money(fc.month_end.variable_projection)}`]);
+                if (fc.thirty_day) list.push(["30-day estimate", `${money(fc.thirty_day.estimate)} on ${fc.thirty_day.end_date}: cash ${money(fc.thirty_day.cash_now)} + income ${money(fc.thirty_day.income_expected)} - committed ${money(fc.thirty_day.committed)} - variable ${money(fc.thirty_day.variable_projection)}`]);
+                ((fc.thirty_day && fc.thirty_day.due) || []).slice(0, 6).forEach((row) => list.push(["Committed item", `${row.merchant}: ${money(row.total)} (${row.occurrences}x ${row.cadence}), first due ${row.first_due}`]));
+                (fc.assumptions || []).forEach((a) => list.push(["Assumption", a]));
+            }
+            const sts = rows.safe_to_spend;
+            if (sts && !sts.unavailable) {
+                if (!sts.transactions_seen) {
+                    list.push(["Safe-to-spend", "Import a statement to see this."]);
+                } else {
+                    list.push(["Safe-to-spend honesty", sts.honesty]);
+                    list.push(["Safe-to-spend", `${money(sts.safe_total)} total, about ${money(sts.per_day)}/day over ${sts.days_to_income} day(s): cash ${money(sts.cash_now)} - committed ${money(sts.committed_30d)} - buffer ${money(sts.buffer_target)}`]);
+                    (sts.assumptions || []).forEach((a) => list.push(["Assumption", a]));
+                }
+            }
+            const fr = rows.fees_report;
+            if (fr && !fr.unavailable) {
+                list.push(["Scan honesty", fr.honesty]);
+                if (fr.fee_total) list.push(["Fees total", `${money(-Math.abs(fr.fee_total))} across ${fr.transactions_seen} imported rows scanned`]);
+                (fr.fees || []).forEach((row) => list.push(["Fee row", `${row.date}: ${row.description} - ${money(row.amount)} (${row.account_name})`]));
+                (fr.duplicates || []).forEach((row) => list.push(["Possible duplicate", `${row.merchant}: ${money(row.amount)} on ${row.first_date} and ${row.second_date} (${row.gap_days} day(s) apart)`]));
+                (fr.price_changes || []).forEach((row) => list.push(["Price change", `${row.merchant}: ${money(row.was)} -> ${money(row.now)} (${row.change_pct}%), ${row.first_date} to ${row.last_date}`]));
+                (fr.unusual || []).forEach((row) => list.push(["Unusual amount", `${row.date}: ${row.description} - ${money(row.amount)} (usual ${money(row.usual)})`]));
+                (fr.assumptions || []).forEach((a) => list.push(["Assumption", a]));
+            }
+            const mr = rows.merchants;
+            if (mr && !mr.unavailable) {
+                list.push(["Merchant honesty", mr.honesty]);
+                (mr.merchants || []).forEach((row) => list.push(["Merchant", `${row.display}${row.alias ? " (alias for " + row.name + ")" : ""}: ${row.count} row(s), ${money(row.total)} total, last ${row.last_date} - ${row.category}`]));
+            }
+            const rf = rows.refunds;
+            if (rf && !rf.unavailable) {
+                list.push(["Refund honesty", rf.honesty]);
+                (rf.expected || []).forEach((row) => list.push(["Expected refund", `${row.merchant}: ${money(row.amount)} expected by ${row.expected_date}${row.note ? " - " + row.note : ""}`]));
+                (rf.received || []).forEach((row) => list.push(["Received refund", `${row.date}: ${row.description} - ${money(row.amount)} (${row.account_name})`]));
+                (rf.resolved || []).forEach((row) => list.push(["Resolved refund", `${row.merchant}: ${money(row.amount)} - ${row.status} ${row.resolved_at || ""}`]));
+                (rf.assumptions || []).forEach((a) => list.push(["Assumption", a]));
+            }
             const toolRows = currentContent().rows.slice(0, 2).map(([title, status, text]) => [status, `${title}: ${text}`]);
-            document.getElementById("detailTitle").textContent = "Exact named rows";
-            document.getElementById("detailRows").innerHTML = [...toolRows, ...list].slice(0, 5).map(([label, text]) => `
+            var dcls2 = state.cockpit.persistence.demo_data?.classification;
+            document.getElementById("detailTitle").textContent = dcls2 === "mixed" ? "Stored records - your import + labelled sample" : (dcls2 === "demo_only" ? "Stored records - synthetic demo" : "Stored records");
+            document.getElementById("detailRows").innerHTML = list.map(([label, text]) => `
                 <article class="row-panel">
                     <div><span class="meta">${escapeHtml(label)}</span><p>${escapeHtml(text)}</p></div>
                     <button class="action" data-explain="${escapeHtml(label)}">Explain</button>
@@ -1374,17 +1535,100 @@
                     renderHelper();
                 });
             });
+            renderTabExtras();
+        }
+
+        function renderTabExtras() {
+            const host = document.getElementById("detailRows");
+            const rows = state.drilldown?.named_rows || {};
+            if (state.tab === "ai-routing") {
+                const box = document.createElement("div");
+                box.className = "row-panel";
+                box.innerHTML = `<div><span class="meta">Local AI policy</span><p id="ck-ai-policy">Reading the local policy...</p></div>`;
+                host.appendChild(box);
+                fetch("/api/personal-finance/ai/model-policy").then((r) => r.json()).then((d) => {
+                    document.getElementById("ck-ai-policy").textContent = d.ollama_running
+                        ? `Provider: ${d.provider} at ${d.endpoint}. Models on this machine: ${(d.models || []).join(", ")}. External calls: ${d.external_calls ? "YES" : "none, ever"}. ${d.data_rule}`
+                        : `The local model server is not running on this machine right now. External calls: none, ever.`;
+                }).catch(() => { document.getElementById("ck-ai-policy").textContent = "Could not read the local AI policy."; });
+            }
+            if (state.tab === "merchants" && rows.merchants && rows.merchants.merchants && rows.merchants.merchants.length) {
+                const box = document.createElement("div");
+                box.className = "row-panel";
+                const opts = rows.merchants.merchants.map((m) => `<option value="${escapeHtml(m.merchant_key)}">${escapeHtml(m.display)}</option>`).join("");
+                box.innerHTML = `<div><span class="meta">Name a merchant</span><p>Pick a merchant, type a private label, save. Aliases stay on this machine and join the name-masking list.</p>
+                    <select id="ck-alias-key" style="width:100%;margin:6px 0;padding:8px;background:var(--surface);color:var(--text);border:1px solid var(--line)"><option value="">Choose a merchant...</option>${opts}</select>
+                    <input id="ck-alias-name" placeholder="Private label (blank clears the alias)" style="width:100%;box-sizing:border-box;margin-bottom:6px;padding:8px;background:var(--surface);color:var(--text);border:1px solid var(--line)">
+                    <button class="action" id="ck-alias-save">Save alias</button> <span class="muted" id="ck-alias-status"></span></div>`;
+                host.appendChild(box);
+                box.querySelector("#ck-alias-save").addEventListener("click", () => {
+                    const key = box.querySelector("#ck-alias-key").value;
+                    const alias = box.querySelector("#ck-alias-name").value;
+                    if (!key) { box.querySelector("#ck-alias-status").textContent = "Choose a merchant first."; return; }
+                    fetch("/api/personal-finance/merchants/alias", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({merchant_key: key, alias: alias})})
+                        .then((r) => r.json().then((d) => ({ok: r.ok, d}))).then((res) => {
+                            box.querySelector("#ck-alias-status").textContent = res.ok ? (res.d.alias ? "Saved." : "Alias cleared.") : (res.d.detail || "Save failed.");
+                            if (res.ok) loadDrilldown(currentTab().surface).then(render);
+                        }).catch(() => { box.querySelector("#ck-alias-status").textContent = "Save failed."; });
+                });
+            }
+            if (state.tab === "refunds" && rows.refunds && !rows.refunds.unavailable) {
+                const box = document.createElement("div");
+                box.className = "row-panel";
+                box.innerHTML = `<div><span class="meta">Track an expected refund</span><p>Add a refund you are waiting for, with your own follow-up date. It stays on this machine.</p>
+                    <input id="ck-rf-merchant" placeholder="Merchant" style="width:100%;box-sizing:border-box;margin-bottom:6px;padding:8px;background:var(--surface);color:var(--text);border:1px solid var(--line)">
+                    <input id="ck-rf-amount" placeholder="Amount e.g. 49.95" style="width:100%;box-sizing:border-box;margin-bottom:6px;padding:8px;background:var(--surface);color:var(--text);border:1px solid var(--line)">
+                    <input id="ck-rf-date" type="date" style="width:100%;box-sizing:border-box;margin-bottom:6px;padding:8px;background:var(--surface);color:var(--text);border:1px solid var(--line)">
+                    <input id="ck-rf-note" placeholder="Note (optional)" style="width:100%;box-sizing:border-box;margin-bottom:6px;padding:8px;background:var(--surface);color:var(--text);border:1px solid var(--line)">
+                    <button class="action" id="ck-rf-save">Add expected refund</button> <span class="muted" id="ck-rf-status"></span></div>`;
+                host.appendChild(box);
+                box.querySelector("#ck-rf-save").addEventListener("click", () => {
+                    const payload = {merchant: box.querySelector("#ck-rf-merchant").value.trim(), amount: parseFloat(box.querySelector("#ck-rf-amount").value), expected_date: box.querySelector("#ck-rf-date").value, note: box.querySelector("#ck-rf-note").value.trim()};
+                    if (!payload.merchant || !isFinite(payload.amount) || !payload.expected_date) { box.querySelector("#ck-rf-status").textContent = "Merchant, amount and date are needed."; return; }
+                    fetch("/api/personal-finance/refunds", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload)})
+                        .then((r) => r.json().then((d) => ({ok: r.ok, d}))).then((res) => {
+                            box.querySelector("#ck-rf-status").textContent = res.ok ? "Added." : (res.d.detail || "Add failed.");
+                            if (res.ok) loadDrilldown(currentTab().surface).then(render);
+                        }).catch(() => { box.querySelector("#ck-rf-status").textContent = "Add failed."; });
+                });
+                (rows.refunds.expected || []).forEach((row) => {
+                    const b = document.createElement("div");
+                    b.className = "row-panel";
+                    b.innerHTML = `<div><span class="meta">Follow up</span><p>${escapeHtml(row.merchant)}: ${money(row.amount)} expected by ${escapeHtml(row.expected_date)}</p>
+                        <button class="action" data-rf-id="${row.id}" data-rf-st="received">Mark received</button>
+                        <button class="action" data-rf-id="${row.id}" data-rf-st="cancelled">Cancel tracker</button></div>`;
+                    host.appendChild(b);
+                    b.querySelectorAll("[data-rf-id]").forEach((btn) => btn.addEventListener("click", () => {
+                        fetch(`/api/personal-finance/refunds/${btn.dataset.rfId}/resolve`, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({status: btn.dataset.rfSt})})
+                            .then(() => loadDrilldown(currentTab().surface).then(render)).catch(() => {});
+                    }));
+                });
+            }
         }
 
         function renderActions() {
             const actions = currentContent().actions || ["openRows", "createReceipt"];
+            const wantsAsk = actions.includes("askMoney");
             const visualButtons = currentContent().visuals || [];
-            document.getElementById("actionBar").innerHTML = [
+            document.getElementById("actionBar").innerHTML = (actions.includes("searchEvidence") ? '<label for="evidenceQuery">Evidence search</label><input id="evidenceQuery" placeholder="Search your evidence" value="tax evidence" style="max-width:100%;padding:8px;background:var(--surface);color:var(--text);border:1px solid var(--line)">' : '') + [
+                ...(wantsAsk ? ['<input id="askMoneyQuery" placeholder="Ask your money a question" style="max-width:100%;padding:8px;background:var(--surface);color:var(--text);border:1px solid var(--line)">'] : []),
                 ...actions.map((id) => `<button class="action" data-action="${id}">${escapeHtml(actionHandlers[id].label)}</button>`),
                 ...visualButtons.map((id) => `<button class="visual-button" data-visual="${id}">${escapeHtml(visualLabels[id])}</button>`)
             ].join("");
+            const queryInput = document.getElementById("evidenceQuery");
+            if (queryInput) queryInput.value = state.evidenceQuery || "tax evidence";
+            if (state.section === "evidence" || actions.includes("uploadFile")) {
+                const chooser = document.createElement("input");
+                chooser.type = "file";
+                chooser.id = "evidenceFile";
+                chooser.accept = ".csv,.pdf,text/csv,application/pdf";
+                chooser.setAttribute("aria-label", "Choose CSV or PDF evidence file");
+                chooser.style.maxWidth = "100%";
+                chooser.addEventListener("change", () => uploadCsvPdf(true).catch(error => setOutput(error.message)));
+                document.getElementById("actionBar").prepend(chooser);
+            }
             document.querySelectorAll("[data-action]").forEach((button) => {
-                button.addEventListener("click", () => actionHandlers[button.dataset.action].run());
+                button.addEventListener("click", () => Promise.resolve(actionHandlers[button.dataset.action].run()).catch(error => setOutput(error.message)));
             });
             document.querySelectorAll("[data-visual]").forEach((button) => {
                 button.addEventListener("click", () => {
@@ -1447,12 +1691,13 @@
         function renderAdmin() {
             const c = state.cockpit;
             const rows = [
-                ["Claim", c.claim.preview_local_internal ? "Private workspace preview" : c.claim.reason],
-                ["Database", `${c.database.store_kind}; ${c.database.postgres_truth}`],
-                ["pgvector", `${c.database.pgvector_truth.version}; ${c.database.pgvector_truth.embedding_column}`],
+                ["Claim", c.claim.done_local_internal ? "Private workspace ready" : c.claim.reason],
+                ["Database", `${c.database.store_kind}; ${c.database.sqlite_truth}`],
+                ["Search", c.database.search_truth.method],
                 ["Sources & Search", `${c.rag.truth}; chunks ${c.persistence.table_counts.finance_document_evidence}`],
-                ["OpenRouter", `${c.ai_provider.default_execution}; key configured ${c.ai_provider.key_configured}`],
-                ["500 idea absorption", "Implemented as field utilities, grouped navigation, tabs, click-open visuals, contextual helper, reports, tools, and user controls."],
+                ["NAS indexing", c.mode === "synthetic_demo" ? "Blocked in the synthetic demo. Upload a fictional CSV or PDF from Evidence > Upload evidence instead." : "Requires explicit approval."],
+                ["External AI", `${c.ai_provider.default_execution}; key configured ${c.ai_provider.key_configured}`],
+                ["Scope", "Local record demo. Some navigation tabs are explanatory previews; they do not implement bank imports, cancellation or advice."],
                 ["External writes", "Disabled"],
             ];
             document.getElementById("adminProof").innerHTML = rows.map(([label, value]) => `
@@ -1466,44 +1711,50 @@
         }
 
         async function createReceipt() {
-            const receipt = await fetch(apiUrl("/api/personal-finance/receipts"), {
+            const receipt = await requestJson("/api/personal-finance/receipts", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ decision_type: `ui_${state.tab}`, context: `UI action from ${currentSection().label} / ${currentTab().label}` })
-            }).then((response) => response.json());
+            });
             setOutput(`Activity record ${receipt.receipt_id} created. ${receipt.boundary}`);
             await load();
         }
 
         async function searchEvidence() {
-            const result = await fetch(apiUrl("/api/personal-finance/rag/search?q=tax%20evidence&limit=3")).then((response) => response.json());
-            const first = result.results?.[0];
-            setOutput(first ? `Evidence result: ${first.title} (${Number(first.score).toFixed(3)}). Source: ${first.source_path}` : "No evidence result returned.");
+            const query = document.getElementById("evidenceQuery")?.value || "tax evidence";
+            state.evidenceQuery = query;
+            const result = await requestJson(`/api/personal-finance/rag/search?q=${encodeURIComponent(query)}&limit=5`);
+            setOutput(result.results?.length ? result.results.map(row => `Evidence: ${row.title}. Source: ${row.source_path}`).join("\n") : "No evidence result returned.");
             await loadDrilldown("tax");
             render();
         }
 
         async function createReport() {
-            const report = await fetch(apiUrl("/api/personal-finance/reports"), {
+            const report = await requestJson("/api/personal-finance/reports", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ report_type: state.tab })
-            }).then((response) => response.json());
-            setOutput(`Report export ${report.export_id} created. External send state: ${report.external_send_state}.`);
+            });
+            const blob = new Blob([JSON.stringify(report, null, 2)], {type: "application/json"});
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            link.download = `ck-personal-finance-report-${report.export_id}.json`;
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+            setOutput(`Report ${report.export_id} downloaded with the stored records. Nothing was sent externally.`);
             await load();
         }
 
-        async function uploadCsvPdf() {
-            const input = document.createElement("input");
-            input.type = "file";
-            input.accept = ".csv,.pdf,text/csv,application/pdf";
-            input.addEventListener("change", async () => {
+        async function uploadCsvPdf(selected = false) {
+            const input = document.getElementById("evidenceFile");
+            if (!selected) { input.click(); return; }
                 const file = input.files && input.files[0];
                 if (!file) return;
 
                 const form = new FormData();
                 form.append("file", file);
-                setOutput(`Uploading ${file.name} for private review. Nothing is sent anywhere.`);
+                setOutput(`Uploading ${file.name} to this local demo server for review.`);
 
                 const response = await fetch(apiUrl("/api/personal-finance/uploads"), {
                     method: "POST",
@@ -1517,28 +1768,49 @@
 
                 setOutput(`Upload record ${data.receipt_id}: ${data.original_filename} saved for review, indexed ${data.indexed_chunks} chunks. External send: ${data.external_send}.`);
                 await load();
-            }, { once: true });
-            input.click();
         }
 
         async function indexNasSources() {
-            const result = await fetch(apiUrl("/api/personal-finance/sources/nas/index"), {
+            const result = await requestJson("/api/personal-finance/sources/nas/index", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ max_files: 30, max_chunks_per_file: 2 })
-            }).then((response) => response.json());
+            });
             setOutput(`NAS index receipt ${result.receipt_id}: scanned ${result.scanned_files}, indexed ${result.indexed_chunks}, skipped ${result.skipped_files}, blocked ${result.blocked_files}.`);
             await load();
         }
 
         async function routeAiTask() {
             const level = ["forecast", "scenarios", "ask-money", "build-scenario"].includes(state.tab) ? "medium" : "low";
-            const result = await fetch(apiUrl("/api/personal-finance/ai/route"), {
+            const result = await requestJson("/api/personal-finance/ai/route", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ task_kind: `ui_${state.tab}`, reasoning_level: level, max_cost_tier: "modest" })
-            }).then((response) => response.json());
-            setOutput(`OpenRouter route: ${result.route.label} (${result.route.tier}) using ${result.route.model}. Provider called: ${result.provider_called}.`);
+                body: JSON.stringify({ task_kind: `ui_${state.tab}`, reasoning_level: level })
+            });
+            setOutput(result.model_installed
+                ? `Local model ${result.model} answers this kind of question on this machine. ${result.reason} Nothing is sent anywhere else.`
+                : `Local model ${result.model} is not installed on this machine yet. ${result.reason}`);
+        }
+
+        async function askMoney() {
+            const input = document.getElementById("askMoneyQuery");
+            const question = (input && input.value || "").trim();
+            if (!question) { setOutput("Type a question first."); return; }
+            setOutput("Asking the local model on this machine...");
+            let context = "";
+            try { context = JSON.stringify(state.drilldown?.named_rows || {}).slice(0, 5000); } catch (e) {}
+            const prompt = "You are a careful helper inside a private, local-only personal finance app. Answer only from the data given. If the data cannot answer, say so plainly. Never give financial advice; describe what the records show. Keep the answer short and calm.\n\nQuestion: " + question + "\n\nLocal records (JSON):\n" + context;
+            const level = "low";
+            try {
+                const result = await requestJson("/api/personal-finance/ai/complete", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ prompt, task_kind: `ui_${state.tab}`, reasoning_level: level })
+                });
+                setOutput(result.text + "\n\n(answered locally by " + result.model + "; nothing left this machine" + (result.receipt_id ? "; receipt " + result.receipt_id : "") + ")");
+            } catch (e) {
+                setOutput("The local model could not answer right now: " + e.message);
+            }
         }
 
         async function runAudit() {
@@ -1554,7 +1826,7 @@
         }
 
         function money(value) {
-            return new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD", maximumFractionDigits: 0 }).format(Number(value || 0));
+            return new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(Number(value || 0));
         }
 
         function escapeHtml(value) {
@@ -1581,5 +1853,507 @@
             normaliseVisibleCopy();
         });
     </script>
+<script>
+(function(){
+  var K_AMT="ckHideAmounts", K_NAM="ckHideNames";
+  var amtOn=false, namOn=false;
+  try{ amtOn=localStorage.getItem(K_AMT)==="1"; namOn=localStorage.getItem(K_NAM)==="1"; }catch(e){}
+  var orig=new WeakMap();
+  var reAmt=/(\$|AUD\s?)\s?-?[\d,]+(\.\d{1,2})?|-?\b\d{1,3}(,\d{3})+\.\d{1,2}\b|-?\b\d+\.\d{1,2}\b/g;
+  var reNum=/\b\d[\d\s-]{5,}\d\b/g;
+  var acctNames=[];
+  function applyNames(t){
+    for(var i=0;i<acctNames.length;i++){ var nm=acctNames[i]; if(nm) t=t.split(nm).join("••••"); }
+    return t.replace(reNum,"••••");
+  }
+  function transform(t){ var o=t; if(namOn)o=applyNames(o); if(amtOn)o=o.replace(reAmt,"••••"); return o; }
+  function desired(n){ return transform(orig.get(n)); }
+  function updateNode(n){
+    if(!n.nodeValue)return;
+    if(!orig.has(n)){ var t0=n.nodeValue, t=transform(t0); if(t!==t0){ orig.set(n,t0); n.nodeValue=t; } }
+    else { var d=desired(n); if(n.nodeValue!==d)n.nodeValue=d; }
+  }
+  function walk(root){
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:function(n){
+      if(!n.parentNode)return NodeFilter.FILTER_REJECT;
+      var t=n.parentNode.nodeName;
+      if(t==="SCRIPT"||t==="STYLE"||t==="TEXTAREA"||t==="INPUT")return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;
+    }});
+    var nodes=[],n;while(n=w.nextNode())nodes.push(n);
+    for(var i=0;i<nodes.length;i++)updateNode(nodes[i]);
+  }
+  function apply(){ walk(document.body); }
+  function fetchNames(){
+    fetch("/api/personal-finance/drilldown/accounts").then(function(r){return r.json();}).then(function(d){
+      var rows=(d&&d.named_rows&&d.named_rows.accounts)||[];
+      var fresh=rows.map(function(a){return a.name;}).filter(Boolean);
+      fresh.forEach(function(nm){ if(acctNames.indexOf(nm)<0)acctNames.push(nm); });
+      acctNames=acctNames.filter(Boolean).sort(function(a,b){return b.length-a.length;});
+      if(namOn)apply();
+    }).catch(function(){});
+    fetch("/api/personal-finance/merchants/aliases").then(function(r){return r.json();}).then(function(d){
+      (d.aliases||[]).forEach(function(nm){ if(nm && acctNames.indexOf(nm)<0)acctNames.push(nm); });
+      acctNames=acctNames.filter(Boolean).sort(function(a,b){return b.length-a.length;});
+      if(namOn)apply();
+    }).catch(function(){});
+  }
+  fetchNames(); setInterval(fetchNames,60000);
+
+  function fmt$(v){ return (v<0?"-$":"$")+Math.abs(v).toFixed(2); }
+
+  function inlineConfirm(anchor, msg, yesLabel, onYes){
+    var old=document.getElementById("ck-inline-confirm"); if(old)old.remove();
+    var box=document.createElement("div"); box.id="ck-inline-confirm";
+    box.style.cssText="margin-top:6px;padding:8px;border:1px solid #777;border-radius:8px;background:#151515;font-size:12px;text-align:left";
+    var txt=document.createElement("div"); txt.style.cssText="margin-bottom:6px"; txt.textContent=msg; box.appendChild(txt);
+    var yes=document.createElement("button"); yes.type="button"; yes.textContent=yesLabel; yes.style.cssText="margin-right:6px;padding:4px 10px;border-radius:6px;border:1px solid #7a7;background:#1e3b1e;color:#eee;cursor:pointer";
+    var no=document.createElement("button"); no.type="button"; no.textContent="Cancel"; no.style.cssText="padding:4px 10px;border-radius:6px;border:1px solid #777;background:#222;color:#eee;cursor:pointer";
+    yes.onclick=function(){ box.remove(); onYes(); };
+    no.onclick=function(){ box.remove(); };
+    box.appendChild(yes); box.appendChild(no);
+    anchor.parentNode.insertBefore(box, anchor.nextSibling);
+    yes.focus();
+  }
+
+  var wrap=document.createElement("div"); wrap.id="ck-privacy-wrap";
+  wrap.style.cssText="position:fixed;bottom:16px;right:16px;z-index:99999;font:13px sans-serif;text-align:right";
+  var panel=document.createElement("div"); panel.id="ck-privacy-panel";
+  panel.style.cssText="display:none;margin-bottom:8px;padding:10px 12px;background:#1a1a1a;color:#eee;border:1px solid #666;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.5);min-width:210px;text-align:left";
+  panel.innerHTML='<div style="margin-bottom:6px;opacity:.7">Privacy</div>'
+    +'<label style="display:block;margin:4px 0;cursor:pointer"><input type="checkbox" id="ck-tgl-amt" style="margin-right:6px">Hide amounts</label>'
+    +'<label style="display:block;margin:4px 0;cursor:pointer"><input type="checkbox" id="ck-tgl-nam" style="margin-right:6px">Hide account names &amp; numbers</label>'
+    +'<div style="margin-top:8px;border-top:1px solid #444;padding-top:8px">'
+    +'<button id="ck-demo-btn" type="button" style="width:100%;padding:6px;border-radius:8px;border:1px solid #888;background:#222;color:#eee;cursor:pointer">Demo data…</button>'
+    +'<div id="ck-demo-note" style="margin-top:4px;opacity:.6;font-size:11px"></div></div>';
+
+  var imp=document.createElement("div"); imp.id="ck-import-panel";
+  imp.style.cssText="display:none;margin-bottom:8px;padding:12px;background:#1a1a1a;color:#eee;border:1px solid #666;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.5);width:380px;max-height:72vh;overflow:auto;text-align:left";
+  imp.innerHTML='<div style="margin-bottom:8px;opacity:.7">Import bank statement (CSV, PDF, OFX, QFX or QIF)</div>'
+    +'<select id="ck-imp-acct" style="width:100%;margin-bottom:6px;padding:5px;background:#111;color:#eee;border:1px solid #555;border-radius:6px"></select>'
+    +'<input id="ck-imp-newacct" placeholder="or type a new account name" style="width:100%;box-sizing:border-box;margin-bottom:6px;padding:5px;background:#111;color:#eee;border:1px solid #555;border-radius:6px">'
+    +'<input type="file" id="ck-imp-file" accept=".csv,.pdf,.ofx,.qfx,.qif" style="margin-bottom:6px;color:#ccc">'
+    +'<button id="ck-imp-preview" type="button" style="width:100%;padding:6px;border-radius:8px;border:1px solid #888;background:#222;color:#eee;cursor:pointer">Preview import</button>'
+    +'<div id="ck-imp-summary" style="margin:8px 0;font-size:12px"></div>'
+    +'<div id="ck-imp-rows" style="max-height:220px;overflow:auto"></div>'
+    +'<button id="ck-imp-confirm" type="button" style="display:none;width:100%;margin-top:8px;padding:7px;border-radius:8px;border:1px solid #7a7;background:#1e3b1e;color:#eee;cursor:pointer">Confirm import</button>'
+    +'<div style="margin-top:10px;border-top:1px solid #444;padding-top:8px">'
+    +'<button id="ck-imp-undo" type="button" style="width:100%;padding:6px;border-radius:8px;border:1px solid #a66;background:#3b1e1e;color:#eee;cursor:pointer">Undo last import</button>'
+    +'<button id="ck-imp-delacct" type="button" style="width:100%;margin-top:6px;padding:5px;border-radius:8px;border:1px solid #666;background:#181818;color:#bbb;cursor:pointer;font-size:12px">Delete empty account (selected above)</button>'
+    +'<div id="ck-imp-status" style="margin-top:6px;font-size:12px;opacity:.85"></div></div>'
+    +'<div style="margin-top:10px;border-top:1px solid #444;padding-top:8px;opacity:.7">Recent transactions</div>'
+    +'<div id="ck-imp-tx" style="max-height:180px;overflow:auto"></div>';
+
+  var btnBar=document.createElement("div"); btnBar.id="ck-widget-btnbar";
+  var impBtn=document.createElement("button"); impBtn.id="ck-import-btn"; impBtn.type="button"; impBtn.textContent="Import";
+  impBtn.style.cssText="margin-right:8px;padding:8px 14px;border-radius:20px;border:1px solid #999;background:#111;color:#fff;cursor:pointer;opacity:0.9";
+  var btn=document.createElement("button"); btn.id="ck-privacy-btn"; btn.type="button"; btn.textContent="Privacy";
+  btn.style.cssText="padding:8px 14px;border-radius:20px;border:1px solid #999;background:#111;color:#fff;cursor:pointer;opacity:0.9";
+  var billsBtn=document.createElement("button"); billsBtn.id="ck-bills-btn"; billsBtn.type="button"; billsBtn.textContent="Bills";
+  billsBtn.style.cssText="margin-right:8px;padding:8px 14px;border-radius:20px;border:1px solid #999;background:#111;color:#fff;cursor:pointer;opacity:0.9";
+  var reportsBtn=document.createElement("button"); reportsBtn.id="ck-reports-btn"; reportsBtn.type="button"; reportsBtn.textContent="Reports";
+  reportsBtn.style.cssText="margin-right:8px;padding:8px 14px;border-radius:20px;border:1px solid #999;background:#111;color:#fff;cursor:pointer;opacity:0.9";
+  btnBar.appendChild(impBtn); btnBar.appendChild(billsBtn); btnBar.appendChild(reportsBtn); btnBar.appendChild(btn);
+  wrap.appendChild(imp); wrap.appendChild(panel); wrap.appendChild(btnBar);
+
+  function syncBoxes(){
+    var a=document.getElementById("ck-tgl-amt"), n=document.getElementById("ck-tgl-nam");
+    if(a)a.checked=amtOn; if(n)n.checked=namOn;
+  }
+  function paintDemo(){
+    fetch("/api/personal-finance/demo/visibility").then(function(r){return r.json();}).then(function(d){
+      var b=document.getElementById("ck-demo-btn"), note=document.getElementById("ck-demo-note");
+      if(!b)return;
+      b.textContent=d.demo_visible?"Hide demo data":"Show demo data";
+      if(note)note.textContent=d.demo_visible?"Synthetic SAMPLE rows are shown.":"Synthetic SAMPLE rows are hidden.";
+    }).catch(function(){});
+  }
+  btn.onclick=function(){
+    var show=panel.style.display==="none";
+    panel.style.display=show?"block":"none";
+    if(show){ imp.style.display="none"; syncBoxes(); paintDemo(); }
+  };
+  impBtn.onclick=function(){
+    var show=imp.style.display==="none";
+    imp.style.display=show?"block":"none";
+    if(show){ panel.style.display="none"; loadAccounts(); }
+  };
+  panel.addEventListener("change",function(e){
+    if(e.target.id==="ck-tgl-amt"){ amtOn=e.target.checked; try{localStorage.setItem(K_AMT,amtOn?"1":"0");}catch(_){} }
+    if(e.target.id==="ck-tgl-nam"){ namOn=e.target.checked; try{localStorage.setItem(K_NAM,namOn?"1":"0");}catch(_){} if(namOn)fetchNames(); }
+    apply();
+  });
+  panel.addEventListener("click",function(e){
+    if(e.target.id!=="ck-demo-btn")return;
+    fetch("/api/personal-finance/demo/visibility").then(function(r){return r.json();}).then(function(d){
+      var demoBtn=document.getElementById("ck-demo-btn");
+      if(d.demo_visible){
+        inlineConfirm(demoBtn,"Hide the synthetic SAMPLE rows? You can bring them back anytime with Show demo data.","Yes, hide",function(){
+          fetch("/api/personal-finance/demo/hide",{method:"POST"}).then(function(r){return r.json().then(function(dd){ if(r.ok){location.reload();} else { var nt=document.getElementById("ck-demo-note"); if(nt)nt.textContent=dd.detail||"Could not hide demo data."; } });});
+        });
+      }else{
+        inlineConfirm(demoBtn,"Show the synthetic SAMPLE rows again?","Yes, show",function(){
+          fetch("/api/personal-finance/demo/show",{method:"POST"}).then(function(){location.reload();});
+        });
+      }
+    });
+  });
+
+  var impToken=null, impRows=null, impCats=[];
+  function refreshMainView(){
+    try{
+      if(typeof loadDrilldown==="function" && typeof render==="function" && typeof currentTab==="function"){
+        loadDrilldown(currentTab().surface).then(render);
+      }
+    }catch(e){}
+  }
+  function loadAccounts(){
+    fetch("/api/personal-finance/transactions?limit=20").then(function(r){return r.json();}).then(function(d){
+      var sel=document.getElementById("ck-imp-acct");
+      sel.innerHTML='<option value="">Choose an account…</option>';
+      (d.accounts||[]).forEach(function(a){
+        var o=document.createElement("option"); o.value=a.id; o.textContent=a.name+" ("+fmt$(a.current_balance)+")"; sel.appendChild(o);
+      });
+      impCats=d.categories||[];
+      var tx=document.getElementById("ck-imp-tx"); tx.innerHTML="";
+      (d.transactions||[]).forEach(function(t){
+        var row=document.createElement("div"); row.style.cssText="padding:4px 0;border-bottom:1px solid #333;font-size:12px";
+        var catOpts=impCats.map(function(c){return '<option '+(c===t.category?"selected":"")+'>'+c+'</option>';}).join("");
+        row.innerHTML='<div>'+t.tx_date+' · '+t.description+' · <b>'+fmt$(t.amount)+'</b> · '+t.account_name+'</div>'
+          +'<select data-txcat="'+t.id+'" style="margin-top:2px;padding:2px;background:#111;color:#eee;border:1px solid #555;border-radius:5px;font-size:11px">'+catOpts+'</select>';
+        tx.appendChild(row);
+      });
+      if(!(d.transactions||[]).length)tx.innerHTML='<div style="opacity:.5;font-size:12px">No imported transactions yet.</div>';
+    }).catch(function(){});
+  }
+  imp.addEventListener("change",function(e){
+    var tid=e.target.getAttribute&&e.target.getAttribute("data-txcat");
+    if(!tid)return;
+    fetch("/api/personal-finance/transactions/"+tid+"/category",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:e.target.value})})
+      .then(function(){ status("Category saved."); });
+  });
+  function status(msg){ var s=document.getElementById("ck-imp-status"); if(s)s.textContent=msg; }
+  document.getElementById; // noop
+  imp.addEventListener("click",function(e){
+    if(e.target.id==="ck-imp-delacct"){
+      var delId=document.getElementById("ck-imp-acct").value;
+      if(!delId){ status("Select the account to delete first."); return; }
+      var delLabel=document.getElementById("ck-imp-acct").selectedOptions[0].textContent;
+      inlineConfirm(document.getElementById("ck-imp-delacct"),"Delete "+delLabel+"? Only empty accounts you created can be deleted.","Yes, delete",function(){
+        fetch("/api/personal-finance/accounts/"+delId,{method:"DELETE"}).then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});}).then(function(res){ status(res.ok?("Deleted "+res.d.name+"."):(res.d.detail||"Delete failed.")); loadAccounts(); fetchNames(); refreshMainView(); });
+      });
+      return;
+    }
+    if(e.target.id==="ck-imp-preview"){
+      var f=document.getElementById("ck-imp-file").files[0];
+      var acctId=document.getElementById("ck-imp-acct").value;
+      var newName=document.getElementById("ck-imp-newacct").value.trim();
+      if(!f){ status("Choose a CSV or PDF file first."); return; }
+      if(!acctId && !newName){ status("Choose an account or name a new one."); return; }
+      status("Reading statement…");
+      var fd=new FormData(); fd.append("file",f);
+      var url="/api/personal-finance/import/preview?"+(acctId?("account_id="+encodeURIComponent(acctId)):("new_account_name="+encodeURIComponent(newName)));
+      fetch(url,{method:"POST",body:fd}).then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});}).then(function(res){
+        if(!res.ok){ status(res.d.detail||"Preview failed."); return; }
+        var d=res.d; impToken=d.token; impRows=d.rows;
+        var s=document.getElementById("ck-imp-summary");
+        s.innerHTML="<b>"+d.rows_new+" rows will be added</b> ("+d.rows_duplicate+" duplicates skipped).<br>Account: "+d.account.name+" · balance "+fmt$(d.account.current_balance||0)+" → <b>"+fmt$(d.balance_after)+"</b>";
+        var rows=document.getElementById("ck-imp-rows"); rows.innerHTML="";
+        d.rows.forEach(function(r){
+          var line=document.createElement("div");
+          line.style.cssText="padding:3px 0;border-bottom:1px solid #333;font-size:12px"+(r.duplicate?";opacity:.45":"");
+          var catOpts=(d.categories||[]).map(function(c){return '<option '+(c===r.category?"selected":"")+'>'+c+'</option>';}).join("");
+          line.innerHTML='<div>'+r.date+' · '+r.description+' · <b>'+fmt$(r.amount)+'</b>'+(r.duplicate?' · already imported':"")+'</div>'
+            +(r.duplicate?"":'<select data-rowcat="'+r.i+'" style="margin-top:2px;padding:2px;background:#111;color:#eee;border:1px solid #555;border-radius:5px;font-size:11px">'+catOpts+'</select>');
+          rows.appendChild(line);
+        });
+        var c=document.getElementById("ck-imp-confirm");
+        c.style.display=d.rows_new?"block":"none";
+        c.textContent="Confirm import of "+d.rows_new+" rows";
+        if(d.account && d.account.name && acctNames.indexOf(d.account.name)<0){
+          acctNames.push(d.account.name);
+          acctNames.sort(function(a,b){return b.length-a.length;});
+        }
+        status("");
+      }).catch(function(){ status("Preview failed."); });
+    }
+    if(e.target.id==="ck-imp-confirm"){
+      var d={token:impToken,category_overrides:{}};
+      document.querySelectorAll("#ck-imp-rows select[data-rowcat]").forEach(function(sel){ d.category_overrides[sel.getAttribute("data-rowcat")]=sel.value; });
+      var s=document.getElementById("ck-imp-summary").textContent;
+      inlineConfirm(document.getElementById("ck-imp-confirm"),s.replace(/\s+/g," ")+". Add them now?","Yes, import",function(){
+      fetch("/api/personal-finance/import/confirm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)})
+        .then(function(r){return r.json().then(function(x){return {ok:r.ok,d:x};});}).then(function(res){
+          if(!res.ok){ status(res.d.detail||"Import failed."); return; }
+          status("Imported "+res.d.rows_committed+" rows into this account. New balance "+fmt$(res.d.new_balance)+".");
+          document.getElementById("ck-imp-rows").innerHTML="";
+          document.getElementById("ck-imp-summary").innerHTML="";
+          document.getElementById("ck-imp-confirm").style.display="none";
+          impToken=null; loadAccounts(); fetchNames(); refreshMainView();
+        }).catch(function(){ status("Import failed."); });
+      });
+    }
+    if(e.target.id==="ck-imp-undo"){
+      inlineConfirm(document.getElementById("ck-imp-undo"),"Undo the last import? Its rows are removed and the balance change is reversed.","Yes, undo",function(){
+      fetch("/api/personal-finance/import/undo",{method:"POST"})
+        .then(function(r){return r.json().then(function(x){return {ok:r.ok,d:x};});}).then(function(res){
+          if(!res.ok){ status(res.d.detail||"Nothing to undo."); return; }
+          status("Undid import of "+res.d.filename+" ("+res.d.rows_removed+" rows removed). Balance now "+fmt$(res.d.new_balance)+".");
+          loadAccounts(); refreshMainView();
+        }).catch(function(){ status("Undo failed."); });
+      });
+    }
+  });
+
+  function mount(){ if(document.body && !document.getElementById("ck-privacy-wrap"))document.body.appendChild(wrap); }
+  function boot(){ mount(); apply();
+    new MutationObserver(function(muts){
+      mount();
+      if(!amtOn && !namOn)return;
+      muts.forEach(function(m){
+        if(m.type==="characterData"){
+          var n=m.target;
+          if(orig.has(n) && n.nodeValue===desired(n))return; // our own write
+          orig.delete(n); updateNode(n);
+          return;
+        }
+        for(var i=0;i<m.addedNodes.length;i++){var nd=m.addedNodes[i];
+          if(nd.nodeType===3)updateNode(nd);
+          else if(nd.nodeType===1 && nd.id!=="ck-privacy-panel" && !(nd.closest&&nd.closest("#ck-privacy-panel")))walk(nd);}
+      });
+    }).observe(document.body,{childList:true,subtree:true,characterData:true});
+  }
+  if(document.body)boot(); else document.addEventListener("DOMContentLoaded",boot);
+})();
+</script>
+
+<script>
+/* W2: Bills register (option-A organisation, no advice), local bill OCR,
+   custom report picker. Approved by Mani 25 Oct 2026. Local-only. */
+(function(){
+  var panelCss="display:none;margin-bottom:8px;padding:12px;background:#1a1a1a;color:#eee;border:1px solid #666;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.5);width:400px;max-width:calc(100vw - 24px);max-height:74vh;overflow:auto;text-align:left;font-size:13px";
+  var inputCss="width:100%;box-sizing:border-box;margin-bottom:6px;padding:5px;background:#111;color:#eee;border:1px solid #555;border-radius:6px";
+  var btnCss="padding:6px 10px;border-radius:8px;border:1px solid #888;background:#222;color:#eee;cursor:pointer";
+
+  function api(path, opts){ return fetch(path, opts).then(function(r){ return r.json().then(function(d){ return {ok:r.ok, status:r.status, d:d}; }); }); }
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+  function money(v){ return v==null ? "amount not set" : "$" + Number(v).toFixed(2); }
+  function chip(status){
+    var colors={overdue:"#5b1f1f;border:1px solid #a55",due:"#5b4a1f;border:1px solid #aa5",upcoming:"#1f3b5b;border:1px solid #58a",paid:"#1f4b2a;border:1px solid #5a5"};
+    return '<span style="font-size:11px;padding:2px 8px;border-radius:10px;background:'+(colors[status]||"#333")+'">'+status+'</span>';
+  }
+
+  /* ---- Bills panel ---- */
+  var billsPanel=document.createElement("div"); billsPanel.id="ck-bills-panel"; billsPanel.style.cssText=panelCss;
+  billsPanel.innerHTML='<div style="margin-bottom:6px;opacity:.7">Bills register - what is due, sorted by due date. Organisation only; no advice, no payment, no reminders sent.</div>'
+    +'<div id="ck-bills-counts" style="margin-bottom:8px;font-size:12px;opacity:.85"></div>'
+    +'<div id="ck-bills-list"></div>'
+    +'<div style="margin-top:10px;border-top:1px solid #444;padding-top:8px;opacity:.7">Add a bill</div>'
+    +'<input id="ck-bill-vendor" placeholder="Vendor (e.g. AGL Energy)" style="'+inputCss+'">'
+    +'<input id="ck-bill-amount" placeholder="Amount (optional)" inputmode="decimal" style="'+inputCss+'">'
+    +'<input id="ck-bill-due" placeholder="Due date YYYY-MM-DD" style="'+inputCss+'">'
+    +'<button id="ck-bill-add" type="button" style="'+btnCss+';width:100%">Add bill</button>'
+    +'<div style="margin-top:10px;border-top:1px solid #444;padding-top:8px;opacity:.7">Detected from your transactions <span id="ck-feed-coverage"></span></div>'
+    +'<div id="ck-bills-sugg" style="font-size:12px"></div>'
+    +'<div style="margin-top:10px;border-top:1px solid #444;padding-top:8px;opacity:.7">Scan a bill (local OCR on this machine)</div>'
+    +'<input type="file" id="ck-ocr-file" accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp,.webp,.pdf" style="margin:6px 0;color:#ccc">'
+    +'<div id="ck-ocr-out"></div>'
+    +'<div id="ck-bills-status" style="margin-top:6px;font-size:12px;opacity:.85"></div>';
+  function b$(sel){ return billsPanel.querySelector(sel); }
+  function billsStatus(msg){ b$("#ck-bills-status").textContent=msg; }
+
+  function loadBills(){
+    api("/api/personal-finance/bills").then(function(res){
+      if(!res.ok){ billsStatus("Could not load bills ("+res.status+")."); return; }
+      var d=res.d, c=d.counts;
+      b$("#ck-bills-counts").textContent =
+        "Overdue: "+c.overdue+"  Due today: "+c.due+"  Upcoming: "+c.upcoming+"  Paid: "+c.paid+"  (as of "+d.as_of+")";
+      var list=b$("#ck-bills-list");
+      if(!d.bills.length){ list.innerHTML='<div style="opacity:.6;padding:6px 0">No bills yet. Add one below, adopt a detected bill, or scan a paper bill.</div>'; }
+      else{
+        list.innerHTML=d.bills.map(function(b){
+          return '<div style="padding:7px 0;border-bottom:1px solid #2a2a2a">'
+            +'<div style="display:flex;justify-content:space-between;gap:8px;align-items:center">'
+            +'<div><strong>'+esc(b.vendor)+'</strong> '+chip(b.status)+'<br><span style="opacity:.75">'+money(b.amount)+' - due '+esc(b.due_date)+(b.cadence?' - '+esc(b.cadence):'')+'</span></div>'
+            +'<div style="white-space:nowrap">'
+            +(b.status==="paid"
+              ? '<button type="button" data-reopen="'+b.id+'" style="'+btnCss+'">Reopen</button>'
+              : '<button type="button" data-paid="'+b.id+'" style="'+btnCss+';border-color:#7a7;background:#1e3b1e">Mark paid</button>')
+            +' <button type="button" data-del="'+b.id+'" style="'+btnCss+';border-color:#a66;background:#3b1e1e">Delete</button>'
+            +'</div></div>'
+            +'<div style="opacity:.55;font-size:11px">source: '+esc(b.source)+(b.note?' - '+esc(b.note):'')+'</div></div>';
+        }).join("");
+      }
+      list.querySelectorAll("[data-paid]").forEach(function(el){ el.onclick=function(){ api("/api/personal-finance/bills/"+el.dataset.paid+"/paid",{method:"POST"}).then(loadBills); }; });
+      list.querySelectorAll("[data-reopen]").forEach(function(el){ el.onclick=function(){ api("/api/personal-finance/bills/"+el.dataset.reopen+"/reopen",{method:"POST"}).then(loadBills); }; });
+      list.querySelectorAll("[data-del]").forEach(function(el){ el.onclick=function(){ api("/api/personal-finance/bills/"+el.dataset.del,{method:"DELETE"}).then(loadBills); }; });
+    });
+    api("/api/personal-finance/bills/suggestions").then(function(res){
+      var box=b$("#ck-bills-sugg");
+      var cov=b$("#ck-feed-coverage"); if(cov){ cov.textContent = res.ok && res.d.latest_transaction_date ? "(latest imported transaction: "+res.d.latest_transaction_date+")" : ""; }
+      if(!res.ok||!res.d.suggestions.length){ box.innerHTML='<div style="opacity:.6;padding:4px 0">No new detected bills.</div>'; return; }
+      box.innerHTML=res.d.suggestions.map(function(sg){
+        var when = sg.status === "active"
+          ? 'Next expected ~'+esc(sg.next_expected)+' - an estimate from imported records, not a confirmed bill.'
+          : (sg.status === "stale"
+              ? 'Expected ~'+esc(sg.next_expected)+' - that date has passed; no newer matching transaction in imported records.'
+              : 'Historical projection: expected ~'+esc(sg.next_expected)+' is long past; no newer matching transaction in imported records.');
+        return '<div style="padding:5px 0;border-bottom:1px solid #2a2a2a">'+esc(sg.merchant)+' - '+money(sg.suggested_amount)
+          +' '+esc(sg.cadence)+', last seen '+esc(sg.last_date)+' <span style="opacity:.6">(seen '+sg.times_seen+'x)</span>. '+when+' '
+          +'<button type="button" data-adopt="'+esc(sg.source_ref)+'" style="'+btnCss+'">Add to register</button></div>';
+      }).join("");
+      box.querySelectorAll("[data-adopt]").forEach(function(el){ el.onclick=function(){ api("/api/personal-finance/bills/adopt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({source_ref:el.dataset.adopt})}).then(function(r){ billsStatus(r.ok?"Added to register.":(r.d.detail||"Could not add.")); loadBills(); }); }; });
+    });
+  }
+
+  b$("#ck-bill-add").onclick=function(){
+    var vendor=b$("#ck-bill-vendor").value.trim();
+    var amountRaw=b$("#ck-bill-amount").value.trim();
+    var due=b$("#ck-bill-due").value.trim();
+    var payload={vendor:vendor, due_date:due, amount: amountRaw===""?null:parseFloat(amountRaw)};
+    if(amountRaw!==""&&isNaN(payload.amount)){ billsStatus("Amount must be a number."); return; }
+    api("/api/personal-finance/bills",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}).then(function(r){
+      if(r.ok){ b$("#ck-bill-vendor").value=""; b$("#ck-bill-amount").value=""; b$("#ck-bill-due").value=""; billsStatus("Bill added."); loadBills(); }
+      else billsStatus(r.d.detail||"Could not add bill.");
+    });
+  };
+
+  b$("#ck-ocr-file").onchange=function(e){
+    var f=e.target.files[0]; if(!f)return;
+    var out=b$("#ck-ocr-out");
+    out.innerHTML='<div style="opacity:.7">Reading document on this machine (local OCR)...</div>';
+    var fd=new FormData(); fd.append("file", f);
+    api("/api/personal-finance/ocr/extract",{method:"POST",body:fd}).then(function(r){
+      if(!r.ok){ out.innerHTML='<div style="color:#e8a">'+esc(r.d.detail||"OCR failed.")+'</div>'; return; }
+      var d=r.d, sug={};
+      d.suggestions.forEach(function(x){ sug[x.field]=x; });
+      out.innerHTML='<div style="margin:6px 0;padding:8px;border:1px solid #aa5;border-radius:8px;background:#26200f">'
+        +'<div style="margin-bottom:6px"><strong>UNVERIFIED</strong> - check each value against the document. Nothing is saved as a bill until you confirm.</div>'
+        +(d.processing_notice?'<div style="margin-bottom:6px;color:#e8a">'+esc(d.processing_notice)+'</div>':'')
+        +'<label style="display:block;margin:4px 0">Vendor <input id="ck-ocr-vendor" style="'+inputCss+'" value="'+esc(sug.vendor?sug.vendor.suggested_value:"")+'"></label>'
+        +(sug.vendor?'<div style="opacity:.55;font-size:11px">from line: '+esc(sug.vendor.context_line)+'</div>':'')
+        +'<label style="display:block;margin:4px 0">Amount <input id="ck-ocr-amount" style="'+inputCss+'" value="'+esc(sug.amount?sug.amount.suggested_value:"")+'"></label>'
+        +(sug.amount?'<div style="opacity:.55;font-size:11px">from line: '+esc(sug.amount.context_line)+'</div>':'')
+        +'<label style="display:block;margin:4px 0">Due date <input id="ck-ocr-due" style="'+inputCss+'" value="'+esc(sug.due_date?sug.due_date.suggested_value:"")+'"></label>'
+        +(sug.due_date?'<div style="opacity:.55;font-size:11px">from line: '+esc(sug.due_date.context_line)+'</div>':'')
+        +'<div style="margin-top:8px"><button id="ck-ocr-confirm" type="button" style="'+btnCss+';border-color:#7a7;background:#1e3b1e">Confirm and add bill</button> '
+        +'<button id="ck-ocr-discard" type="button" style="'+btnCss+';border-color:#a66;background:#3b1e1e">Discard</button></div></div>';
+      out.querySelector("#ck-ocr-confirm").onclick=function(){
+        var v=out.querySelector("#ck-ocr-vendor").value.trim();
+        var a=out.querySelector("#ck-ocr-amount").value.trim();
+        var du=out.querySelector("#ck-ocr-due").value.trim();
+        api("/api/personal-finance/ocr/extractions/"+d.extraction_id+"/confirm",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({vendor:v, amount:a===""?null:parseFloat(a), due_date:du})}).then(function(rr){
+          if(rr.ok){ out.innerHTML='<div style="color:#8d8">Bill added from the scanned document.</div>'; loadBills(); }
+          else out.innerHTML='<div style="color:#e8a">'+esc(rr.d.detail||"Could not confirm.")+'</div>';
+        });
+      };
+      out.querySelector("#ck-ocr-discard").onclick=function(){
+        api("/api/personal-finance/ocr/extractions/"+d.extraction_id+"/discard",{method:"POST"}).then(function(){ out.innerHTML='<div style="opacity:.7">Discarded. The source file and read text stay on record.</div>'; });
+      };
+    });
+    e.target.value="";
+  };
+
+  /* ---- Custom reports panel ---- */
+  var reportsPanel=document.createElement("div"); reportsPanel.id="ck-reports-panel"; reportsPanel.style.cssText=panelCss;
+  reportsPanel.innerHTML='<div style="margin-bottom:6px;opacity:.7">Custom report - pick a grouping, measures and filters. Every total opens to its exact transactions. Drag-and-drop layouts are not in this version.</div>'
+    +'<label style="display:block;margin:4px 0">Group by <select id="ck-rep-dim" style="'+inputCss+'"></select></label>'
+    +'<div id="ck-rep-measures" style="margin:6px 0"></div>'
+    +'<div style="display:flex;gap:6px"><input id="ck-rep-from" placeholder="From YYYY-MM-DD" style="'+inputCss+'"><input id="ck-rep-to" placeholder="To YYYY-MM-DD" style="'+inputCss+'"></div>'
+    +'<select id="ck-rep-direction" style="'+inputCss+'"><option value="all">All transactions</option><option value="debit">Money out only</option><option value="credit">Money in only</option></select>'
+    +'<input id="ck-rep-search" placeholder="Description contains (optional)" style="'+inputCss+'">'
+    +'<div style="display:flex;gap:6px;margin-top:4px"><button id="ck-rep-run" type="button" style="'+btnCss+';flex:1;border-color:#7a7;background:#1e3b1e">Run report</button>'
+    +'<button id="ck-rep-csv" type="button" style="'+btnCss+'">CSV</button><button id="ck-rep-pdf" type="button" style="'+btnCss+'">PDF</button></div>'
+    +'<div id="ck-rep-out" style="margin-top:8px"></div>'
+    +'<div id="ck-rep-status" style="margin-top:6px;font-size:12px;opacity:.85"></div>';
+  function r$(sel){ return reportsPanel.querySelector(sel); }
+  var repSpec=null;
+  function repStatus(msg){ r$("#ck-rep-status").textContent=msg; }
+  function currentSpec(){
+    var measures=[]; reportsPanel.querySelectorAll("#ck-rep-measures input:checked").forEach(function(cb){ measures.push(cb.value); });
+    return {dimension:r$("#ck-rep-dim").value, measures:measures,
+      filters:{date_from:r$("#ck-rep-from").value.trim()||undefined,
+               date_to:r$("#ck-rep-to").value.trim()||undefined,
+               direction:r$("#ck-rep-direction").value,
+               search:r$("#ck-rep-search").value.trim()||undefined}};
+  }
+  function loadReportFields(){
+    api("/api/personal-finance/reports/custom/fields").then(function(res){
+      if(!res.ok){ repStatus("Could not load report fields."); return; }
+      r$("#ck-rep-dim").innerHTML=res.d.dimensions.map(function(x){ return '<option value="'+x.id+'">'+esc(x.label)+'</option>'; }).join("");
+      r$("#ck-rep-measures").innerHTML='<div style="font-size:12px;opacity:.7;margin-bottom:2px">Measures</div>'+res.d.measures.map(function(x){
+        return '<label style="display:inline-flex;align-items:center;gap:6px;margin:0 12px 6px 0;cursor:pointer;white-space:nowrap"><input type="checkbox" style="margin:0;flex:none" value="'+x.id+'"'+(x.id==="total_spent"||x.id==="count"?" checked":"")+'>'+esc(x.label)+'</label>';
+      }).join("");
+    });
+  }
+  r$("#ck-rep-run").onclick=function(){
+    var spec=currentSpec();
+    if(!spec.measures.length){ repStatus("Pick at least one measure."); return; }
+    repStatus("Running...");
+    api("/api/personal-finance/reports/custom/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(spec)}).then(function(res){
+      if(!res.ok){ repStatus(res.d.detail||"Report failed."); r$("#ck-rep-out").innerHTML=""; return; }
+      repSpec=spec; var d=res.d; repStatus("");
+      var head='<tr><th style="text-align:left;padding:4px 8px;border-bottom:1px solid #555">'+esc(d.dimension_label)+'</th>'
+        +d.measures.map(function(m){ return '<th style="text-align:right;padding:4px 8px;border-bottom:1px solid #555">'+esc(m.label)+'</th>'; }).join("")+'</tr>';
+      var rows=d.rows.map(function(r){
+        return '<tr><td style="padding:4px 8px"><a href="#" data-bucket="'+esc(r.bucket)+'" style="color:#9cf">'+esc(r.bucket)+'</a></td>'
+          +d.measures.map(function(m){ return '<td style="text-align:right;padding:4px 8px">'+esc(r[m.id])+'</td>'; }).join("")+'</tr>';
+      }).join("");
+      var total='<tr><td style="padding:4px 8px;border-top:1px solid #555"><strong>Total</strong></td>'
+        +d.measures.map(function(m){ return '<td style="text-align:right;padding:4px 8px;border-top:1px solid #555"><strong>'+esc(d.totals[m.id])+'</strong></td>'; }).join("")+'</tr>';
+      r$("#ck-rep-out").innerHTML='<table style="width:100%;border-collapse:collapse;font-size:12px">'+head+rows+total+'</table>'
+        +(d.truncated?'<div style="color:#e8a;margin-top:4px">Row limit reached - narrow the date range or filters for the full table.</div>':"")
+        +'<div style="opacity:.55;font-size:11px;margin-top:4px">Click a group to see its exact transactions. Receipt #'+d.receipt_id+' - not sent anywhere.</div><div id="ck-rep-drill"></div>';
+      r$("#ck-rep-out").querySelectorAll("[data-bucket]").forEach(function(el){
+        el.onclick=function(ev){ ev.preventDefault();
+          api("/api/personal-finance/reports/custom/drilldown",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({},spec,{bucket:el.dataset.bucket}))}).then(function(dd){
+            if(!dd.ok){ repStatus(dd.d.detail||"Drilldown failed."); return; }
+            r$("#ck-rep-drill").innerHTML='<div style="margin-top:6px;border-top:1px solid #444;padding-top:6px;opacity:.8">'+dd.d.count+' transaction(s) behind "'+esc(el.dataset.bucket)+'":</div>'
+              +dd.d.transactions.map(function(t){ return '<div style="font-size:11px;padding:2px 0;border-bottom:1px solid #222">'+esc(t.tx_date)+' '+esc(t.description)+' '+money(t.amount)+' <span style="opacity:.6">'+esc(t.category)+' - '+esc(t.account_name)+'</span></div>'; }).join("");
+          });
+        };
+      });
+    });
+  };
+  function exportReport(fmt){
+    if(!repSpec){ repStatus("Run the report first."); return; }
+    fetch("/api/personal-finance/reports/custom/export."+fmt,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(repSpec)}).then(function(r){
+      if(!r.ok){ repStatus("Export failed."); return; }
+      r.blob().then(function(blob){
+        var a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="ck-custom-report."+fmt; a.click(); URL.revokeObjectURL(a.href);
+        repStatus("Downloaded locally. Nothing was sent anywhere.");
+      });
+    });
+  }
+  r$("#ck-rep-csv").onclick=function(){ exportReport("csv"); };
+  r$("#ck-rep-pdf").onclick=function(){ exportReport("pdf"); };
+
+  /* ---- mount into the existing bottom-right widget ---- */
+  var mounted=false;
+  function mount(){
+    if(mounted) return;
+    var wrap=document.getElementById("ck-privacy-wrap");
+    var btnBar=document.getElementById("ck-widget-btnbar");
+    if(!wrap||!btnBar||!document.getElementById("ck-bills-btn")) return;
+    wrap.insertBefore(reportsPanel, btnBar);
+    wrap.insertBefore(billsPanel, btnBar);
+    mounted=true;
+    document.getElementById("ck-bills-btn").onclick=function(){
+      var open=billsPanel.style.display!=="none";
+      billsPanel.style.display=open?"none":"block";
+      if(!open){ reportsPanel.style.display="none"; var ip=document.getElementById("ck-import-panel"); if(ip)ip.style.display="none"; loadBills(); billsPanel.scrollIntoView({block:"end"}); }
+    };
+    document.getElementById("ck-reports-btn").onclick=function(){
+      var open=reportsPanel.style.display!=="none";
+      reportsPanel.style.display=open?"none":"block";
+      if(!open){ billsPanel.style.display="none"; var ip=document.getElementById("ck-import-panel"); if(ip)ip.style.display="none"; loadReportFields(); reportsPanel.scrollIntoView({block:"end"}); }
+    };
+  }
+  if(document.readyState==="complete"||document.readyState==="interactive") mount(); else document.addEventListener("DOMContentLoaded", mount);
+  setTimeout(mount, 1500);
+  setTimeout(mount, 4000);
+})();
+</script>
+<script src="static/round1.js"></script>
 </body>
 </html>

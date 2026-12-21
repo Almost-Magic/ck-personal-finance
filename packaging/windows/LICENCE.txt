@@ -1,0 +1,19 @@
+CK PERSONAL FINANCE - LICENCE
+Version 1.0, October 2026
+Almost Magic Tech Lab Pty Ltd, ABN 38 689 272 731
+
+CK Personal Finance (the app) is provided by Almost Magic Tech Lab Pty Ltd (AMTL). AMTL grants you a free, non-exclusive, non-transferable licence to install and use the app on your own computers for your own personal use.
+
+You may:
+- use the app for your own finances;
+- keep a backup copy for your own use.
+
+You may not:
+- sell or charge for the app;
+- give copies of the app to others. If someone else wants it, send them to the official download link;
+- change, copy out, reverse engineer or build on its code, except where the law allows it regardless of this licence;
+- remove the notices in the app;
+- use it to offer a service to others.
+
+AMTL keeps all rights in the app. The program code is not open source.
+The licence ends if you break these terms. AMTL may stop offering the app at any time; copies you already have keep working.

@@ -1,12 +1,12 @@
 [project]
 name = "ck-personal-finance"
-version = "1.0.0"
+version = "1.4.0"
 description = "CK Personal Finance private money cockpit"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115.0", "uvicorn[standard]>=0.34.0", "httpx>=0.28.0",
-    "pydantic>=2.10.0", "psycopg[binary]>=3.2.0,<4.0.0",
-    "python-multipart>=0.0.18", "pypdf>=5.0.0,<6.0.0",
+    "pydantic>=2.10.0", "python-multipart>=0.0.18", "pypdf>=5.0.0,<6.0.0",
+    "cryptography>=42.0.0", "argon2-cffi>=23.1.0",
 ]
 
 [project.optional-dependencies]
@@ -19,7 +19,7 @@ packages = ["app"]
 "server.py" = "server.py"
 "public" = "public"
 [tool.hatch.build.targets.sdist]
-include = ["/app", "/public", "/server.py", "/tests", "/tools", "/pyproject.toml", "/README.md", "/AUTHENTICATION.md"]
+include = ["/app", "/public", "/server.py", "/tests", "/tools", "/pyproject.toml", "/README.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
