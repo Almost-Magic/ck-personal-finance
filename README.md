@@ -1,6 +1,6 @@
 # CK Personal Finance
 
-Version 1.3.1
+Version 1.4.0
 
 This repository holds the CK Personal Finance application that matches the Windows download. It runs locally, keeps personal finance data on the computer, and does not connect bank accounts or outside services.
 

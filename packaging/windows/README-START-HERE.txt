@@ -1,6 +1,6 @@
 CK PERSONAL FINANCE
 A free personal finance tool from Almost Magic Tech Lab Pty Ltd
-Version 1.3.1
+Version 1.4.0
 
 WHAT THIS IS
 CK Personal Finance helps you keep track of your money on your own computer: bring in your transactions, sort them, and see where your money goes. It is a record-keeping and planning tool. It is not financial, tax, legal or investment advice. See DISCLAIMER below.
@@ -15,6 +15,19 @@ WHAT YOU NEED
   The Ask feature can use Ollama and a model you download yourself; it is
   NOT included in this download and never installed for you. If Ollama is
   not installed, Ask still answers from your local records.
+
+WHAT IS NEW IN VERSION 1.4.0
+- Budget vs actual, investments, CGT, super and HECS, tax estimate, insurance,
+  net worth over time, and fifteen calculators whose results are not stored.
+- Optional encrypted vault (AES-256-GCM, Argon2id). Your everyday records stay
+  in the local data folder as before.
+- QIF, OFX and QFX statement import, alongside CSV and PDF.
+- Ask answers from your local records when Ollama is not installed.
+- NAS sources: index approved folders read-only for local search.
+- Text reminders: prepare text message drafts on this computer. Nothing is sent
+  unless you set up TextBee yourself and approve each message.
+- A calmer menu: eight starting screens, with everything else under More screens.
+- The business ledger screens and code from earlier builds are no longer included.
 
 START IT
 1. Unzip the whole folder somewhere you keep your files, for example your Documents folder. Do not run it from inside the zip.

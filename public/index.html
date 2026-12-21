@@ -644,6 +644,7 @@
                     { id: "money-tools", label: "Money tools", surface: "budget", title: "Money tools", copy: "Small tools appear as buttons: find, check, match, track, explain, and remember." },
                     { id: "calculators", label: "Calculators", surface: "budget", title: "Calculators", copy: "Fifteen session-only calculators. Results are not stored." },
                     { id: "vault", label: "Vault", surface: "admin", title: "Vault", copy: "Optional encrypted vault and session-only mode." },
+                    { id: "sms-drafts", label: "Text reminders", surface: "reminders", title: "Text reminders", copy: "Prepare text message reminders on this computer. Nothing is sent unless you set up TextBee and approve each message." },
                     { id: "import", label: "Import", surface: "import-reconcile", title: "Import", copy: "Excel, CSV, PDF, receipt image, statement, and manual-note flows are mapped before anything is trusted." },
                     { id: "cancellation", label: "Cancellation finder", surface: "scenarios", title: "Cancellation finder", copy: "Find unsubscribe pages, platform-managed subscriptions, support scripts, and follow-up reminders." },
                     { id: "renewals", label: "Renewal centre", surface: "reminders", title: "Renewal centre", copy: "Annual renewals, notice periods, contracts, warranties, and return windows." },
@@ -722,6 +723,7 @@
             insurance: {intro: "Personal policies, renewals and cover gaps.", rows: [["Insurance", "Working", "Renewal alerts stay in the app."]], actions: ["openRows"], visuals: []},
             calculators: {intro: "Fifteen session-only calculators. Results are not stored.", rows: [["Calculators", "Working", "Loan, mortgage, stamp duty and others."]], actions: ["openRows"], visuals: []},
             vault: {intro: "Optional encrypted vault and session-only mode.", rows: [["Vault", "Working", "AES-256-GCM and Argon2id."]], actions: ["openRows"], visuals: []},
+            "sms-drafts": {intro: "Prepare text message reminders on this computer. Nothing is sent unless you set up TextBee and approve each message.", rows: [["Text reminders", "Local drafts", "Nothing is sent from this screen unless you approve it."]], actions: [], visuals: []},
             debt: {intro: "Repayment records for review. No payment is made.", rows: [["Debt plans", "Stored", "Review amounts before making a decision."]], actions: ["openRows", "createReceipt"], visuals: []},
             uploads: {intro: "Upload evidence for search. Transaction reconciliation is not performed.", rows: [["CSV or PDF", "Local", "Use fictional files in this demo."]], actions: ["uploadFile", "searchEvidence"], visuals: []},
             today: {
@@ -1238,7 +1240,45 @@
             return tabContent[state.tab] || tabContent.today;
         }
 
+        const calmPrimary = ["today", "import", "transactions", "budget", "bills", "goals", "ask-money", "monthly-story"];
+        let calmShowAll = false;
+        const allTabs = () => sections.flatMap((section) => section.tabs.map((tab) => ({ ...tab, section: section.id })));
+
         function renderNav() {
+            if (!calmShowAll) {
+                const tabs = allTabs();
+                const primary = calmPrimary.map((id) => tabs.find((tab) => tab.id === id)).filter(Boolean);
+                document.getElementById("leftNav").innerHTML = `
+                    <div class="meta">Start here</div>
+                    <div class="nav-items">
+                        ${primary.map((tab) => `
+                            <button class="nav-button ${state.tab === tab.id ? "active" : ""}" data-section="${tab.section}" data-tab="${tab.id}">
+                                ${escapeHtml(tab.label)}
+                            </button>
+                        `).join("")}
+                    </div>
+                    <details id="calmMore">
+                        <summary>More screens</summary>
+                        ${sections.map((section) => `
+                            <div class="meta">${escapeHtml(section.label)}</div>
+                            <div class="nav-items">
+                                ${section.tabs.filter((tab) => !calmPrimary.includes(tab.id)).map((tab) => `
+                                    <button class="nav-button ${state.tab === tab.id ? "active" : ""}" data-section="${section.id}" data-tab="${tab.id}">
+                                        ${escapeHtml(tab.label)}
+                                    </button>
+                                `).join("")}
+                            </div>
+                        `).join("")}
+                    </details>
+                    <p class="meta"><button type="button" class="nav-button" id="calmToggle">Show every screen</button></p>`;
+                const more = document.getElementById("calmMore");
+                if (!calmPrimary.includes(state.tab)) more.open = true;
+                document.getElementById("calmToggle").addEventListener("click", () => { calmShowAll = true; renderNav(); });
+                document.querySelectorAll(".nav-button[data-tab]").forEach((button) => {
+                    button.addEventListener("click", () => selectTab(button.dataset.section, button.dataset.tab));
+                });
+                return;
+            }
             document.getElementById("leftNav").innerHTML = sections.map((section) => `
                 <details ${section.id === state.section ? "open" : ""}>
                     <summary>${escapeHtml(section.label)}</summary>
@@ -1271,9 +1311,12 @@
         }
 
         function renderSubTabs() {
-            document.getElementById("subTabs").innerHTML = currentSection().tabs.map((tab) => `
+            const sectionTabs = currentSection().tabs;
+            const shownTabs = calmShowAll ? sectionTabs : sectionTabs.filter((tab) => calmPrimary.includes(tab.id) || tab.id === state.tab);
+            const hiddenCount = sectionTabs.length - shownTabs.length;
+            document.getElementById("subTabs").innerHTML = shownTabs.map((tab) => `
                 <button class="tab-button ${state.tab === tab.id ? "active" : ""}" data-subtab="${tab.id}">${escapeHtml(tab.label)}</button>
-            `).join("");
+            `).join("") + (hiddenCount > 0 ? `<span class="meta">${hiddenCount} more in More screens</span>` : "");
             document.querySelectorAll("[data-subtab]").forEach((button) => {
                 button.addEventListener("click", () => selectTab(state.section, button.dataset.subtab));
             });

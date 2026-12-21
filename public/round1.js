@@ -65,6 +65,8 @@
       if (tab === "debt") return renderDebt();
       if (tab === "safe-to-spend") return renderSafe();
       if (tab === "today" || tab === "focus") return renderToday();
+      if (tab === "nas-sources") return renderNas();
+      if (tab === "sms-drafts") return renderSms();
       const reportMap = {
         "forecast-report": "forecast-report",
         "subscription-report": "subscription-report",
@@ -89,7 +91,6 @@
         "receipt-matcher": "receipt-matcher",
         "evidence-gaps": "evidence-gaps",
         "tax-pack": "tax-pack",
-        "nas-sources": "evidence-gaps",
         "explain-this": "today",
         "build-scenario": "changed",
         "find-evidence": "evidence-gaps",
@@ -341,6 +342,62 @@
   async function renderModule(name, tab) {
     const data = await getJson("/api/personal-finance/modules/" + name);
     show(`<h3>${tab}</h3>${pretty(data)}`);
+  }
+
+
+  const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  async function renderNas() {
+    const data = await getJson("/api/personal-finance/sources/nas/status");
+    const roots = (data.roots || []).map((r) => `<li>${esc(r.root)} — ${r.reachable ? "reachable" : "not reachable from this computer"}</li>`).join("");
+    const receipts = (data.receipts || []).map((r) => `<li>${esc(r.finished_at || r.started_at)}: scanned ${r.scanned_files}, indexed ${r.indexed_chunks}, skipped ${r.skipped_files}, blocked ${r.blocked_files}${r.notes ? " — " + esc(r.notes) : ""}</li>`).join("") || "<li>No indexing run yet.</li>";
+    show(`<h3>NAS sources</h3>
+      <p>Indexing reads the approved folders on this computer or your NAS and adds their text to Sources &amp; Search. It is read-only: nothing on the NAS is changed and nothing is sent anywhere.</p>
+      <ul>${roots}</ul>
+      <p>Excluded paths: ${(data.excluded_prefixes || []).map(esc).join(", ") || "none named"}.</p>
+      <p>Indexed NAS passages in search: ${data.indexed_chunks}</p>
+      <button id="nas-run" type="button">Index NAS sources</button>
+      <p id="nas-out"></p>
+      <h4>Recent runs</h4><ul>${receipts}</ul>
+      <p class="muted">To use other folders, put their paths one per line in data/nas-roots.txt. Put excluded paths in data/nas-exclusions.txt.</p>`);
+    document.getElementById("nas-run").onclick = async () => {
+      const out = document.getElementById("nas-out");
+      out.textContent = "Indexing...";
+      try {
+        const r = await getJson("/api/personal-finance/sources/nas/index", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ max_files: 120, max_chunks_per_file: 3 }) });
+        await renderNas();
+        const again = document.getElementById("nas-out");
+        if (again) again.textContent = `Receipt ${r.receipt_id}: scanned ${r.scanned_files}, indexed ${r.indexed_chunks}, skipped ${r.skipped_files}, blocked ${r.blocked_files}. ${r.notes || ""}`;
+      } catch (err) { out.textContent = err.message; }
+    };
+  }
+
+  async function renderSms() {
+    const data = await getJson("/api/personal-finance/sms/drafts");
+    const rows = (data.drafts || []).map((d) => `<tr><td>${esc(d.recipient || "(no number)")}</td><td>${esc(d.body)}</td><td>${esc(d.status)}</td><td>
+        ${d.status === "draft" ? `<button type="button" data-sms-approve="${d.id}">Approve</button>` : ""}
+        ${d.status === "approved" && data.textbee_configured ? `<button type="button" data-sms-send="${d.id}">Send via TextBee</button>` : ""}
+        ${d.status !== "sent" ? `<button type="button" data-sms-delete="${d.id}">Delete</button>` : ""}</td></tr>`).join("") || `<tr><td colspan="4">No drafts yet.</td></tr>`;
+    show(`<h3>Text reminders</h3><p>${esc(data.note)}</p>
+      <p>TextBee: ${data.textbee_configured ? "set up; a message is sent only when you press Send on an approved draft" : "not set up, so nothing can be sent"}.</p>
+      <p><button id="sms-bills" type="button">Prepare bill reminders</button></p>
+      <form id="sms-form"><input name="recipient" placeholder="Phone number (optional)"> <input name="body" placeholder="Message" required> <button>Save draft</button></form>
+      <table><thead><tr><th>To</th><th>Message</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table><p id="sms-out"></p>`);
+    const post = (path) => getJson(path, { method: "POST" });
+    document.getElementById("sms-bills").onclick = async () => { await post("/api/personal-finance/sms/prepare-bills"); renderSms(); };
+    document.getElementById("sms-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await getJson("/api/personal-finance/sms/drafts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ body: fd.get("body"), recipient: fd.get("recipient") || "" }) });
+      renderSms();
+    };
+    document.querySelectorAll("[data-sms-approve]").forEach((b) => b.onclick = async () => { await post(`/api/personal-finance/sms/drafts/${b.dataset.smsApprove}/approve`); renderSms(); });
+    document.querySelectorAll("[data-sms-delete]").forEach((b) => b.onclick = async () => { await getJson(`/api/personal-finance/sms/drafts/${b.dataset.smsDelete}`, { method: "DELETE" }); renderSms(); });
+    document.querySelectorAll("[data-sms-send]").forEach((b) => b.onclick = async () => {
+      if (!confirm("Send this approved message through TextBee now?")) return;
+      try { await post(`/api/personal-finance/sms/drafts/${b.dataset.smsSend}/send`); } catch (err) { alert(err.message); }
+      renderSms();
+    });
   }
 
   window.CKPFRound1 = { renderTab };

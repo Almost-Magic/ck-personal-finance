@@ -423,8 +423,170 @@ def index_approved_rag_sources(conn: Any | None = None, profile_id: int | None =
             "sources": 0, "chunks_seen": 0, "inserted": 0}
 
 
+NAS_TEXT_EXTENSIONS = {".txt", ".md", ".csv", ".pdf", ".json", ".html", ".htm", ".log"}
+NAS_DEFAULT_ROOTS = [r"\\NAS2\amtl-documents", r"\\NAS1\Nas"]
+NAS_MAX_BYTES = 20 * 1024 * 1024
+
+
+def _nas_roots() -> list[str]:
+    """Approved roots: CKPF_NAS_ROOTS (separated by ;), or data/nas-roots.txt, or the two named NAS roots."""
+    env = os.environ.get("CKPF_NAS_ROOTS", "").strip()
+    if env:
+        return [r.strip() for r in env.split(";") if r.strip()]
+    conf = DATA_DIR / "nas-roots.txt"
+    if conf.exists():
+        lines = [l.strip() for l in conf.read_text(encoding="utf-8-sig", errors="replace").splitlines()]
+        lines = [l for l in lines if l and not l.startswith("#")]
+        if lines:
+            return lines
+    return list(NAS_DEFAULT_ROOTS)
+
+
+def _nas_exclusions() -> list[str]:
+    """Only the user-named exclusions: CKPF_NAS_EXCLUDE (;) or data/nas-exclusions.txt."""
+    env = os.environ.get("CKPF_NAS_EXCLUDE", "").strip()
+    items = [e.strip() for e in env.split(";") if e.strip()] if env else []
+    conf = DATA_DIR / "nas-exclusions.txt"
+    if conf.exists():
+        items += [l.strip() for l in conf.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+                  if l.strip() and not l.strip().startswith("#")]
+    return items
+
+
+def _nas_norm(value: str) -> str:
+    return str(value).replace("/", "\\").rstrip("\\").lower()
+
+
+def _nas_excluded(path: Path, exclusions: list[str]) -> bool:
+    text = _nas_norm(str(path))
+    for ex in exclusions:
+        e = _nas_norm(ex)
+        if e and (text == e or text.startswith(e + "\\") or ("\\" not in e and e in [part for part in text.split("\\")] )):
+            return True
+    return False
+
+
+def _nas_read_text(path: Path, max_chunks: int) -> str:
+    if path.suffix.lower() == ".pdf":
+        import subprocess
+        import sys
+        completed = subprocess.run(
+            [sys.executable, str(Path(__file__).with_name("pdf_text_worker.py")), str(path), str(min(max_chunks * 3500, 84000))],
+            capture_output=True, text=True, timeout=20,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        result = json.loads(completed.stdout or "{}")
+        if completed.returncode or "error" in result:
+            raise ValueError(result.get("error", "PDF could not be read."))
+        return str(result.get("text") or "")
+    return path.read_text(encoding="utf-8", errors="replace")
+
+
 def index_nas_sources(max_files: int = 120, max_chunks_per_file: int = 3) -> dict[str, Any]:
-    return {"message": "Feature not in this build", "external_send": False}
+    """Read-only local index of approved NAS (or local folder) roots into the local evidence search.
+
+    Nothing is written to the NAS, nothing is uploaded, and excluded paths are skipped.
+    """
+    import os as _os
+    init_personal_finance_store()
+    max_files = max(1, min(int(max_files or 120), 2000))
+    max_chunks_per_file = max(1, min(int(max_chunks_per_file or 3), 24))
+    roots = _nas_roots()
+    exclusions = _nas_exclusions()
+    scanned = indexed = skipped = blocked = 0
+    limit_reached = False
+    notes: list[str] = []
+    reachable: list[str] = []
+    with _sqlite_conn() as conn:
+        profile_id = _profile_id(conn)
+        for root in roots:
+            root_path = Path(root)
+            if _nas_excluded(root_path, exclusions):
+                blocked += 1
+                continue
+            try:
+                ok = root_path.is_dir()
+            except OSError:
+                ok = False
+            if not ok:
+                notes.append(f"{root} is not reachable from this computer right now.")
+                continue
+            reachable.append(root)
+            for dirpath, dirnames, filenames in _os.walk(root_path, followlinks=False):
+                kept = []
+                for d in sorted(dirnames):
+                    if d.startswith(".") or _nas_excluded(Path(dirpath) / d, exclusions):
+                        blocked += 1
+                    else:
+                        kept.append(d)
+                dirnames[:] = kept
+                for name in sorted(filenames):
+                    if scanned >= max_files:
+                        limit_reached = True
+                        break
+                    path = Path(dirpath) / name
+                    if path.suffix.lower() not in NAS_TEXT_EXTENSIONS or name.startswith("."):
+                        continue
+                    scanned += 1
+                    if _nas_excluded(path, exclusions):
+                        blocked += 1
+                        continue
+                    try:
+                        if path.is_symlink() or path.stat().st_size > NAS_MAX_BYTES:
+                            skipped += 1
+                            continue
+                        text = _nas_read_text(path, max_chunks_per_file)
+                    except Exception:
+                        skipped += 1
+                        continue
+                    if not text.strip():
+                        skipped += 1
+                        continue
+                    chunks = [{"title": f"{path.name} chunk {i // 3300 + 1}", "source_path": str(path),
+                               "text": text[i:i + 3500]}
+                              for i in range(0, min(len(text), max_chunks_per_file * 3300), 3300)]
+                    indexed += _insert_evidence_chunks(conn, profile_id, chunks, "nas_source")
+                if limit_reached:
+                    break
+        if not reachable:
+            notes.append("No approved NAS root could be reached. Put the folder paths, one per line, in data/nas-roots.txt.")
+        receipt_id = conn.execute(
+            """INSERT INTO nas_source_index_receipts
+                   (finished_at, roots, excluded_prefixes, scanned_files, indexed_chunks, skipped_files, blocked_files, limit_reached, notes)
+               VALUES (CURRENT_TIMESTAMP, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id""",
+            (_json(roots), _json(exclusions), scanned, indexed, skipped, blocked, bool(limit_reached), " ".join(notes)),
+        ).fetchone()["id"]
+    return {
+        "receipt_id": receipt_id,
+        "roots": roots,
+        "reachable_roots": reachable,
+        "excluded_prefixes": exclusions,
+        "scanned_files": scanned,
+        "indexed_chunks": indexed,
+        "skipped_files": skipped,
+        "blocked_files": blocked,
+        "limit_reached": limit_reached,
+        "notes": " ".join(notes),
+        "external_send": False,
+        "read_only": True,
+    }
+
+
+def nas_index_status() -> dict[str, Any]:
+    init_personal_finance_store()
+    with _sqlite_conn() as conn:
+        receipts = [dict(r) for r in conn.execute(
+            "SELECT * FROM nas_source_index_receipts ORDER BY id DESC LIMIT 10").fetchall()]
+        chunks = conn.execute(
+            "SELECT COUNT(*) AS n FROM finance_document_evidence WHERE document_type = 'nas_source'").fetchone()["n"]
+    roots = _nas_roots()
+    state = []
+    for root in roots:
+        try:
+            state.append({"root": root, "reachable": Path(root).is_dir()})
+        except OSError:
+            state.append({"root": root, "reachable": False})
+    return {"roots": state, "excluded_prefixes": _nas_exclusions(), "indexed_chunks": chunks,
+            "receipts": receipts, "external_send": False}
 
 
 def index_user_upload(source_path: Path, original_filename: str, file_size_bytes: int) -> dict[str, Any]:

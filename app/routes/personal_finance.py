@@ -18,6 +18,7 @@ from app.services.personal_finance_store import (
     get_drilldown,
     get_persistence_snapshot,
     index_nas_sources,
+    nas_index_status,
     index_approved_rag_sources,
     save_user_upload,
     init_personal_finance_store,
@@ -290,6 +291,11 @@ def rag_index():
 @router.post("/sources/nas/index")
 def nas_index(request: NasIndexRequest):
     return index_nas_sources(request.max_files, request.max_chunks_per_file)
+
+
+@router.get("/sources/nas/status")
+def nas_status():
+    return nas_index_status()
 
 
 @router.post("/uploads")

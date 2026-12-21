@@ -7,8 +7,13 @@ import os
 from pathlib import Path
 from typing import Any
 
-from argon2.low_level import Type, hash_secret_raw
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+try:
+    from argon2.low_level import Type, hash_secret_raw
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    VAULT_LIBS = True
+except ImportError:  # bundled runtime without the optional libraries
+    VAULT_LIBS = False
+    Type = hash_secret_raw = AESGCM = None
 
 from app.config import DATA_DIR, init_data_dir
 
@@ -29,9 +34,15 @@ def _derive(password: str, salt: bytes) -> bytes:
     )
 
 
+def _require_libs() -> None:
+    if not VAULT_LIBS:
+        raise ValueError("Vault encryption libraries are not installed in this copy.")
+
+
 def vault_status() -> dict[str, Any]:
     init_data_dir()
     return {
+        "encryption_available": VAULT_LIBS,
         "vault_present": VAULT_FILE.exists(),
         "unlocked": _unlocked_key is not None,
         "session_only": SESSION_ONLY_FLAG.exists(),
@@ -43,6 +54,7 @@ def vault_status() -> dict[str, Any]:
 
 
 def setup_vault(password: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    _require_libs()
     if not password or len(password) < 8:
         raise ValueError("Choose a vault password of at least 8 characters.")
     init_data_dir()
@@ -58,6 +70,7 @@ def setup_vault(password: str, payload: dict[str, Any] | None = None) -> dict[st
 
 
 def unlock_vault(password: str) -> dict[str, Any]:
+    _require_libs()
     if not VAULT_FILE.exists():
         raise ValueError("No vault has been set up yet.")
     raw = VAULT_FILE.read_bytes()

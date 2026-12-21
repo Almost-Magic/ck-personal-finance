@@ -7,7 +7,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from app.services import calculators, household, vault
+from app.services import calculators, household, sms_drafts, vault
 
 router = APIRouter(prefix="/personal-finance", tags=["household"])
 
@@ -322,3 +322,46 @@ def receipt_links(body: NoteIn):
     if not body.upload_id or not body.transaction_id:
         raise HTTPException(status_code=400, detail="Choose a receipt and a transaction.")
     return household.confirm_receipt_link(body.upload_id, body.transaction_id, body.note)
+
+
+class SmsIn(BaseModel):
+    body: str = ""
+    recipient: str = ""
+
+
+@router.get("/sms/drafts")
+def sms_list():
+    return sms_drafts.list_drafts()
+
+
+@router.post("/sms/drafts")
+def sms_add(body: SmsIn):
+    try:
+        return sms_drafts.add_draft(body.body, body.recipient)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/sms/prepare-bills")
+def sms_prepare():
+    return sms_drafts.prepare_bill_reminders()
+
+
+@router.post("/sms/drafts/{draft_id}/approve")
+def sms_approve(draft_id: int):
+    return sms_drafts.approve_draft(draft_id)
+
+
+@router.delete("/sms/drafts/{draft_id}")
+def sms_delete(draft_id: int):
+    return sms_drafts.delete_draft(draft_id)
+
+
+@router.post("/sms/drafts/{draft_id}/send")
+def sms_send(draft_id: int):
+    try:
+        return sms_drafts.send_draft(draft_id)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc

@@ -1,6 +1,6 @@
 [project]
 name = "ck-personal-finance"
-version = "1.3.1"
+version = "1.4.0"
 description = "CK Personal Finance private money cockpit"
 requires-python = ">=3.12"
 dependencies = [

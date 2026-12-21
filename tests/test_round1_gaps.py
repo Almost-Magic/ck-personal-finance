@@ -6,7 +6,7 @@ def test_health_version_matches_release(client):
     response = client.get("/api/health")
     assert response.status_code == 200
     body = response.json()
-    assert body["version"] == "1.3.1"
+    assert body["version"] == "1.4.0"
     assert body["name"] == "CK Personal Finance"
 
 
@@ -166,4 +166,4 @@ def test_business_finance_routes_are_not_served(client):
 def test_preview_label_removed_from_ui():
     html = open("public/index.html", encoding="utf-8").read()
     assert "Preview: this tab describes a planned workflow." not in html
-    assert "1.3.1" in open("README.md", encoding="utf-8").read()
+    assert "1.4.0" in open("README.md", encoding="utf-8").read()
