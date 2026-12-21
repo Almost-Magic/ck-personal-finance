@@ -1,0 +1,14 @@
+CK PERSONAL FINANCE - TERMS OF USE
+Version 1.0, October 2026
+Almost Magic Tech Lab Pty Ltd, ABN 38 689 272 731
+
+1. The app is free and is provided as is, with no promise that it is error free or suits your purpose. Check its figures yourself before relying on them.
+2. To the extent the law allows, AMTL is not liable for losses from using the app, including wrong calculations, lost data or decisions you make from its output. Nothing here limits rights you have under the Australian Consumer Law that cannot be excluded.
+3. You are responsible for your own data and backups. The app stores your data in a folder on your computer (the folder named data, next to Start-Ledger.bat). If you delete it or lose the computer, we cannot recover it.
+4. We may release updates. Updates are optional and you install them yourself.
+5. These terms are governed by the laws of New South Wales, Australia.
+
+IMPORTANT NOTICE (FINANCIAL DISCLAIMER)
+CK Personal Finance is a record-keeping and planning tool. It is not financial, tax, legal or investment advice, and AMTL is not providing a financial service. Figures, projections and categories are only as good as the information you enter and the assumptions in the app. Speak to a licensed adviser, accountant or tax agent before making financial or tax decisions.
+
+Contact: advisory@almostmagic.net.au

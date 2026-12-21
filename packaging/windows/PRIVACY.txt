@@ -1,0 +1,13 @@
+CK PERSONAL FINANCE - PRIVACY
+Version 1.0, October 2026
+Almost Magic Tech Lab Pty Ltd, ABN 38 689 272 731
+
+CK Personal Finance runs only on your computer. Your figures, files and notes stay in a folder on your computer. We never receive them, and the app does not send them anywhere.
+
+- What is stored: the entries, files you add and settings you choose, in the folder named data next to Start-Ledger.bat. You can see it, copy it and delete it.
+- What we collect: nothing from the app. We do not see your data, your usage or your device. AMTL does not run any server that the app talks to. The app listens only on your own computer (127.0.0.1), so other devices on your network cannot reach it.
+- Download page: AMTL's download page may count downloads (hashed, with no personal details). This is separate from the app.
+- If you email us for support, we receive what you send us and handle it under AMTL's general privacy policy.
+- Deleting your data: delete the data folder. Nothing is held anywhere else.
+
+Contact: advisory@almostmagic.net.au
