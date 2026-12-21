@@ -244,7 +244,44 @@ def vault_lock():
 
 @router.post("/session-only")
 def session_only(enabled: bool = True):
-    return vault.set_session_only(enabled)
+    result = vault.set_session_only(enabled)
+    result["note"] = ("Session-only mode starts at the next launch: changes made while it is on are discarded when the app stops."
+                     if enabled else "Session-only mode is off from the next launch.")
+    return result
+
+
+class RecordsPassword(BaseModel):
+    password: str
+
+
+def _guard(fn, *args):
+    try:
+        return fn(*args)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.post("/vault/records/enable")
+def records_enable(body: RecordsPassword):
+    return _guard(vault.enable_db_encryption, body.password)
+
+
+@router.post("/vault/records/unlock")
+def records_unlock(body: RecordsPassword):
+    result = _guard(vault.unlock_db, body.password)
+    import server
+    server.finish_startup_once()
+    return result
+
+
+@router.post("/vault/records/lock")
+def records_lock():
+    return _guard(vault.lock_records)
+
+
+@router.post("/vault/records/disable")
+def records_disable(body: RecordsPassword):
+    return _guard(vault.disable_db_encryption, body.password)
 
 
 @router.get("/reports/named")

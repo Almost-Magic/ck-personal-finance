@@ -361,7 +361,14 @@ async def personal_finance_shutdown(request: Request):
     provided = request.headers.get("x-ckpf-stop-token", "")
     if not hmac.compare_digest(provided, expected):
         raise HTTPException(status_code=403, detail="Stop token does not match this instance.")
-    threading.Timer(0.5, lambda: os._exit(0)).start()
+    def _stop():
+        try:
+            from app.services import vault as _vault
+            _vault.shutdown_records()
+        except Exception:
+            pass
+        os._exit(0)
+    threading.Timer(0.5, _stop).start()
     return {"stopping": True}
 
 

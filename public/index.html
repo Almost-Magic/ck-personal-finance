@@ -1240,7 +1240,7 @@
             return tabContent[state.tab] || tabContent.today;
         }
 
-        const calmPrimary = ["today", "import", "transactions", "budget", "bills", "goals", "ask-money", "monthly-story"];
+        const calmPrimary = ["focus", "today", "import", "transactions", "budget", "bills", "goals", "ask-money", "monthly-story"];
         let calmShowAll = false;
         const allTabs = () => sections.flatMap((section) => section.tabs.map((tab) => ({ ...tab, section: section.id })));
 
@@ -1259,16 +1259,20 @@
                     </div>
                     <details id="calmMore">
                         <summary>More screens</summary>
-                        ${sections.map((section) => `
-                            <div class="meta">${escapeHtml(section.label)}</div>
+                        ${sections.map((section) => {
+                            const rest = section.tabs.filter((tab) => !calmPrimary.includes(tab.id));
+                            if (!rest.length) return "";
+                            return `<details class="calm-group" ${rest.some((tab) => tab.id === state.tab) ? "open" : ""}>
+                            <summary>${escapeHtml(section.label)}</summary>
                             <div class="nav-items">
-                                ${section.tabs.filter((tab) => !calmPrimary.includes(tab.id)).map((tab) => `
+                                ${rest.map((tab) => `
                                     <button class="nav-button ${state.tab === tab.id ? "active" : ""}" data-section="${section.id}" data-tab="${tab.id}">
                                         ${escapeHtml(tab.label)}
                                     </button>
                                 `).join("")}
                             </div>
-                        `).join("")}
+                        </details>`;
+                        }).join("")}
                     </details>
                     <p class="meta"><button type="button" class="nav-button" id="calmToggle">Show every screen</button></p>`;
                 const more = document.getElementById("calmMore");

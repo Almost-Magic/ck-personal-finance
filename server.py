@@ -32,10 +32,68 @@ app = FastAPI(
 )
 app.add_middleware(HomeAccessMiddleware)
 
+_LOCK_OPEN_PATHS = {"/api/health", "/api/personal-finance/health", "/api/personal-finance/unlock-records", "/vault-unlock"}
+
+
+@app.middleware("http")
+async def records_lock_gate(request: Request, call_next):
+    from app.services import vault as _vault
+    path = request.url.path
+    if _vault.db_locked() and path not in _LOCK_OPEN_PATHS and not path.startswith("/static/"):
+        if path.startswith("/api/"):
+            return JSONResponse(status_code=423, content={"error": "Your saved records are encrypted. Enter your vault password to unlock them.", "records_locked": True})
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse(_unlock_page(), status_code=423)
+    return await call_next(request)
+
+
+def _unlock_page() -> str:
+    return """<!DOCTYPE html><html lang="en-AU"><head><meta charset="utf-8"><title>CK Personal Finance - unlock</title>
+<style>body{font-family:"Segoe UI",sans-serif;background:#10120f;color:#f0eee7;display:flex;min-height:100vh;align-items:center;justify-content:center}
+form{background:#171a15;border:1px solid #3a3429;border-radius:12px;padding:24px;width:min(380px,92vw)}input{width:100%;padding:8px;border-radius:6px;border:1px solid #3a3429;background:#10130f;color:#f0eee7}
+button{margin-top:14px;width:100%;padding:10px;border-radius:8px;border:1px solid #c9a96e;background:#24231c;color:#f0eee7;cursor:pointer}p{color:#b9b1a0}</style></head>
+<body><form method="post" action="/api/personal-finance/unlock-records"><h1>CK Personal Finance</h1>
+<p>Your saved records are encrypted. Enter your vault password to unlock them.</p>
+<label for="password">Vault password</label><input id="password" name="password" type="password" autocomplete="current-password" required>
+<button type="submit">Unlock</button><p>If the password is forgotten, the records cannot be recovered.</p></form></body></html>"""
+
+
+@app.post("/api/personal-finance/unlock-records")
+async def unlock_records(request: Request):
+    from app.services import vault as _vault
+    content_type = request.headers.get("content-type", "")
+    if "application/json" in content_type:
+        body = await request.json()
+        password = str((body or {}).get("password") or "")
+        form = False
+    else:
+        body = dict(await request.form())
+        password = str(body.get("password") or "")
+        form = True
+    try:
+        result = _vault.unlock_db(password)
+    except ValueError as exc:
+        if form:
+            from fastapi.responses import HTMLResponse
+            return HTMLResponse(_unlock_page().replace("</form>", f"<p>{exc}</p></form>"), status_code=401)
+        return JSONResponse(status_code=401, content={"error": str(exc)})
+    finish_startup_once()
+    if form:
+        return RedirectResponse(url="/", status_code=303)
+    return result
+
 
 @app.on_event("startup")
 async def startup():
     init_data_dir()
+    from app.services import vault as _vault
+    _vault.startup_records()
+    if _vault.db_locked():
+        return
+    _finish_startup()
+
+
+def _finish_startup():
     init_personal_finance_store()
     init_household()
     from app.config import get_stop_token
@@ -47,9 +105,51 @@ async def startup():
         async def _deadline():
             await asyncio.sleep(max_run)
             print("CKPF: run deadline reached (%ss), stopping." % max_run, flush=True)
+            _seal_on_exit()
             os._exit(0)
 
         asyncio.create_task(_deadline())
+
+
+_STARTED_STORES = {"done": False}
+
+
+def finish_startup_once():
+    if not _STARTED_STORES["done"]:
+        _finish_startup()
+        _STARTED_STORES["done"] = True
+
+
+@app.on_event("startup")
+async def _mark_started():
+    from app.services import vault as _vault
+    _STARTED_STORES["done"] = not _vault.db_locked()
+
+
+def _seal_on_exit():
+    try:
+        from app.services import vault as _vault
+        _vault.shutdown_records()
+    except Exception:
+        pass
+
+
+import atexit as _atexit
+import signal as _signal
+_atexit.register(_seal_on_exit)
+
+
+def _signal_exit(signum, frame):
+    _seal_on_exit()
+    os._exit(0)
+
+
+for _sig in (getattr(_signal, "SIGTERM", None), getattr(_signal, "SIGINT", None), getattr(_signal, "SIGBREAK", None)):
+    if _sig is not None:
+        try:
+            _signal.signal(_sig, _signal_exit)
+        except (ValueError, OSError):
+            pass
 
 
 app.include_router(health.router, prefix="/api")

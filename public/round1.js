@@ -51,6 +51,7 @@
   }
 
   async function renderTab(tab) {
+    window.__ckTab = tab;
     try {
       if (tab === "budget") return renderBudget();
       if (tab === "goals") return renderGoals();
@@ -302,7 +303,13 @@
     show(`<h3>Vault</h3><p>AES-256-GCM with Argon2id. The password is never stored. If it is forgotten, the vault cannot be recovered.</p>
       <p>Vault present: ${data.vault_present}. Unlocked: ${data.unlocked}. Session-only: ${data.session_only}.</p>
       <form id="vault-form"><input name="password" type="password" placeholder="Vault password" required> <button name="act" value="setup">Set up</button> <button name="act" value="unlock">Unlock</button></form>
-      <p><button id="vault-lock" type="button">Lock</button> <button id="session-on" type="button">Use session-only mode</button></p>`);
+      <p><button id="vault-lock" type="button">Lock</button> <button id="session-on" type="button">${data.session_only ? "Turn off session-only mode" : "Use session-only mode"}</button></p>
+      <h4>Encrypt your saved records</h4>
+      <p>Encryption of saved records: <strong>${data.records_encryption || "off"}</strong>. When it is on, your records file is encrypted with AES-256-GCM and Argon2id when you lock it or stop the app, and the app asks for your vault password the next time it starts. While the app is open, it works as usual.</p>
+      <p>${(data.records_encryption === "on")
+        ? `<button id="rec-lock" type="button">Lock records now</button> <button id="rec-off" type="button">Turn off records encryption</button>`
+        : `<button id="rec-on" type="button">Turn on records encryption with this password</button>`}</p>
+      <p id="rec-out" class="muted"></p>`);
     document.getElementById("vault-form").onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
@@ -311,7 +318,17 @@
       renderVault();
     };
     document.getElementById("vault-lock").onclick = async () => { await getJson("/api/personal-finance/vault/lock", { method: "POST" }); renderVault(); };
-    document.getElementById("session-on").onclick = async () => { await getJson("/api/personal-finance/session-only?enabled=true", { method: "POST" }); renderVault(); };
+    document.getElementById("session-on").onclick = async () => { const r = await getJson("/api/personal-finance/session-only?enabled=" + (data.session_only ? "false" : "true"), { method: "POST" }); await renderVault(); const o = document.getElementById("rec-out"); if (o && r.note) o.textContent = r.note; };
+    const pw = () => (document.querySelector("#vault-form input[name=password]") || {}).value || "";
+    const call = async (path, withPw) => {
+      try {
+        await getJson(path, withPw ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw() }) } : { method: "POST" });
+        await renderVault();
+      } catch (err) { const o = document.getElementById("rec-out"); if (o) o.textContent = err.message; }
+    };
+    const on = document.getElementById("rec-on"); if (on) on.onclick = () => call("/api/personal-finance/vault/records/enable", true);
+    const off = document.getElementById("rec-off"); if (off) off.onclick = () => call("/api/personal-finance/vault/records/disable", true);
+    const lk = document.getElementById("rec-lock"); if (lk) lk.onclick = async () => { try { await getJson("/api/personal-finance/vault/records/lock", { method: "POST" }); location.reload(); } catch (err) { const o = document.getElementById("rec-out"); if (o) o.textContent = err.message; } };
   }
 
   async function renderDebt() {
@@ -331,7 +348,19 @@
 
   async function renderToday() {
     const data = await getJson("/api/personal-finance/modules/today");
-    show(`<h3>Today</h3><p>${data.safe_to_spend_empty || ("Safe-to-spend " + money(data.safe_to_spend.safe_total))}</p><p>${data.focus.prompt}</p>`);
+    const focusOnly = window.__ckTab === "focus";
+    const safe = data.safe_to_spend_empty || ("Safe to spend: " + money(data.safe_to_spend.safe_total));
+    const insight = `<p class="ck-one-insight" style="font-size:1.25rem;line-height:1.5">${data.focus.prompt}</p>`;
+    const next = `<p>${data.focus.next_action || ""}</p>`;
+    if (focusOnly) {
+      show(`<h3>Focus mode</h3><p class="muted">One thing at a time.</p>${insight}${next}`);
+      return;
+    }
+    show(`<h3>Today</h3>${insight}${next}<p class="muted">${safe}</p>
+      <details><summary>See the detail</summary>
+        <h4>Budget vs actual</h4>${pretty(data.budget)}
+        <h4>Goals</h4>${pretty(data.goals)}
+      </details>`);
   }
 
   async function renderReport(id) {

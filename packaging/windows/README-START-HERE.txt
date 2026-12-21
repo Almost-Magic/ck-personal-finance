@@ -19,14 +19,19 @@ WHAT YOU NEED
 WHAT IS NEW IN VERSION 1.4.0
 - Budget vs actual, investments, CGT, super and HECS, tax estimate, insurance,
   net worth over time, and fifteen calculators whose results are not stored.
-- Optional encrypted vault (AES-256-GCM, Argon2id). Your everyday records stay
-  in the local data folder as before.
+- Optional encrypted vault (AES-256-GCM, Argon2id).
+- Optional encryption of your saved records: on the Vault screen, turn it on with
+  your vault password. When it is on, the records file is encrypted when you lock
+  it or stop the app, and the app asks for the password at the next start. It is
+  off unless you turn it on, so existing data keeps working as before.
+- Session-only mode: from the next start, changes are discarded when the app stops.
 - QIF, OFX and QFX statement import, alongside CSV and PDF.
 - Ask answers from your local records when Ollama is not installed.
 - NAS sources: index approved folders read-only for local search.
 - Text reminders: prepare text message drafts on this computer. Nothing is sent
   unless you set up TextBee yourself and approve each message.
-- A calmer menu: eight starting screens, with everything else under More screens.
+- A calmer menu: nine starting screens, including Focus mode with one insight at a
+  time. Everything else is grouped under More screens.
 - The business ledger screens and code from earlier builds are no longer included.
 
 START IT
