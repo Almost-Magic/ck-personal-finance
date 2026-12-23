@@ -7,6 +7,10 @@
   if (go) go.onclick = () => {
     const btn = document.getElementById("ck-import-btn");
     if (btn) btn.click();
+    const panel = document.getElementById("ck-import-panel");
+    if (panel) panel.scrollIntoView({ block: "nearest" });
+    if (cue) cue.hidden = true;
+    try { localStorage.setItem("ckStartHereDismissed", "1"); } catch (_) {}
   };
   const dismiss = document.getElementById("startHereDismiss");
   if (dismiss) dismiss.onclick = () => {
@@ -17,7 +21,7 @@
   const help = document.createElement("p");
   help.id = "eli10";
   help.className = "plain-help";
-  help.textContent = "In plain words: import a bank file first. Nothing is sent anywhere.";
+  help.textContent = "In plain words: read the sentence under the title, then take one next step. Nothing is sent anywhere.";
   const copy = document.getElementById("screenCopy");
   if (copy && copy.parentNode) copy.parentNode.appendChild(help);
 
@@ -44,6 +48,11 @@
     btn.onclick = () => { panel.style.display = panel.style.display === "block" ? "none" : "block"; };
     document.getElementById("ck-feedback-save").onclick = async () => {
       const status = document.getElementById("ck-feedback-status");
+      const message = (document.getElementById("ck-feedback-msg").value || "").trim();
+      if (!message) {
+        status.textContent = "Write a short note first. Nothing was saved.";
+        return;
+      }
       try {
         const res = await fetch("/api/personal-finance/feedback", {
           method: "POST",
@@ -62,4 +71,18 @@
     };
   }
   mountContact();
+
+  const menu = document.getElementById("mobileMenu");
+  if (menu && window.matchMedia("(max-width: 1180px)").matches) menu.open = false;
+
+  document.addEventListener("click", (event) => {
+    const tip = event.target.closest(".tip");
+    document.querySelectorAll(".tip.open").forEach((el) => {
+      if (el !== tip) el.classList.remove("open");
+    });
+    if (tip) {
+      event.preventDefault();
+      tip.classList.toggle("open");
+    }
+  });
 })();

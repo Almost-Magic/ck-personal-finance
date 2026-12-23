@@ -36,17 +36,40 @@
     panel().innerHTML = html;
   }
 
+  const plainLabels = {
+    ready: "Ready",
+    transaction_count: "Imported rows",
+    uncategorised: "Rows still without a category",
+    duplicates: "Possible duplicates",
+    cash_now: "Cash now",
+    buffer_target: "Buffer",
+    safe_to_spend: "Safe to spend",
+    safe_total: "Safe to spend",
+    today: "Date",
+    honesty: "How this figure is made",
+    status: "Status",
+    month: "Month",
+    rows: "Rows",
+    total: "Total",
+    note: "Note",
+    summary: "Summary"
+  };
+
   function pretty(value) {
     if (value == null) return "";
+    if (typeof value === "boolean") return value ? "Yes" : "No";
     if (typeof value !== "object") return String(value);
     if (Array.isArray(value)) {
-      if (!value.length) return "<p>Nothing to show yet.</p>";
+      if (!value.length) return "<p>Nothing to show yet. Import a bank file if you have not already.</p>";
       return "<ul>" + value.map((item) => "<li>" + pretty(item) + "</li>").join("") + "</ul>";
     }
-    return "<dl>" + Object.entries(value).map(([k, v]) => {
-      const shown = (typeof v === "number" && /amount|repayment|interest|paid|duty|balance|budget|actual|variance|worth|premium|gain|income|tax|fee|cost|price|saved/i.test(k))
+    const entries = Object.entries(value).filter(([k]) => !/^(id|ok|raw|debug|trace)$/i.test(k));
+    if (!entries.length) return "<p>Nothing to show yet. Import a bank file if you have not already.</p>";
+    return "<dl>" + entries.map(([k, v]) => {
+      const shown = (typeof v === "number" && /amount|repayment|interest|paid|duty|balance|budget|actual|variance|worth|premium|gain|income|tax|fee|cost|price|saved|cash|total/i.test(k))
         ? money(v) : pretty(v);
-      return "<dt>" + k.replaceAll("_", " ") + "</dt><dd>" + shown + "</dd>";
+      const label = plainLabels[k] || k.replaceAll("_", " ");
+      return "<dt>" + label + "</dt><dd>" + shown + "</dd>";
     }).join("") + "</dl>";
   }
 
@@ -88,6 +111,13 @@
         return;
       }
       if (tab === "privacy") return renderPrivacy();
+      if (tab === "monthly-story") {
+        const data = await getJson("/api/personal-finance/reports/named/monthly-story");
+        const story = data.data || {};
+        const ready = story.ready ? "A monthly story can be made from the rows on this computer." : "Import a bank file first. Then this page can tell the month as a short story.";
+        show(`<h3>Monthly money story</h3><p>${ready}</p><p>${data.honesty || story.honesty || "This uses imported rows only. Nothing is sent."}</p>`);
+        return;
+      }
       if (reportMap[tab]) return renderReport(reportMap[tab]);
       const moduleMap = {
         "run-rate": "run-rate",
@@ -318,7 +348,7 @@
 
   async function renderVault() {
     const data = await getJson("/api/personal-finance/vault");
-    show(`<h3>Vault</h3><p>AES-256-GCM with Argon2id. The password is never stored. If it is forgotten, the vault cannot be recovered.</p>
+    show(`<h3>Vault</h3><p>In plain words: this optional lock keeps extra-private notes on this computer. The password is never stored. If it is forgotten, the vault cannot be recovered.</p>
       <p>Vault present: ${data.vault_present}. Unlocked: ${data.unlocked}. Session-only: ${data.session_only}.</p>
       <form id="vault-form"><input name="password" type="password" placeholder="Vault password" required> <button name="act" value="setup">Set up</button> <button name="act" value="unlock">Unlock</button></form>
       <p><button id="vault-lock" type="button">Lock</button> <button id="session-on" type="button">${data.session_only ? "Turn off session-only mode" : "Use session-only mode"}</button></p>
@@ -383,7 +413,9 @@
 
   async function renderReport(id) {
     const data = await getJson("/api/personal-finance/reports/named/" + id);
-    show(`<h3>${id}</h3>${pretty(data.data)}`);
+    const title = id.replaceAll("-", " ");
+    const body = data.honesty || data.note || data.summary;
+    show(`<h3>${title}</h3>${body ? "<p>" + body + "</p>" : ""}${pretty(data.data)}`);
   }
 
   async function renderModule(name, tab) {
@@ -413,7 +445,13 @@
         <p>Quality checks run on imported rows only. The app does not invent missing money.</p>`);
       return;
     }
-    show(`<h3>${tab}</h3>${pretty(data)}`);
+    const empty = !data || (typeof data === "object" && !Object.keys(data).length);
+    const lead = (data && (data.honesty || data.note || data.summary || data.wording)) || "";
+    if (empty) {
+      show(`<h3>${tab.replaceAll("-", " ")}</h3><p>Nothing to show yet. Import a bank file if you have not already.</p>`);
+      return;
+    }
+    show(`<h3>${tab.replaceAll("-", " ")}</h3>${lead ? "<p>" + lead + "</p>" : "<p>In plain words: this page uses the records already on this computer.</p>"}${pretty(data)}`);
   }
 
 

@@ -79,7 +79,7 @@
             min-height: 100dvh;
             overflow: hidden;
         }
-        main, .left-nav, .inspector { padding-bottom: 120px; }
+        main, .left-nav, .inspector { padding-bottom: 148px; }
         #ck-widget-btnbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: min(520px, calc(100vw - 24px)); }
         .topbar {
             display: grid;
@@ -131,7 +131,7 @@
             flex-wrap: wrap;
             gap: 8px;
             color: var(--muted);
-            font-size: 13px;
+            font-size: 15px;
         }
         .seal-wrap {
             justify-content: flex-end;
@@ -166,7 +166,7 @@
             cursor: help;
             position: relative;
         }
-        .tip:hover::after, .tip:focus::after {
+        .tip:hover::after, .tip:focus::after, .tip.open::after {
             content: attr(data-tip);
             position: absolute;
             left: 0;
@@ -181,6 +181,8 @@
             font-weight: 500;
             line-height: 1.35;
         }
+        .mobile-menu { display: contents; }
+        .mobile-menu > summary { display: none; }
         .plain-help { color: var(--muted); margin: 0 0 10px; }
         #contactPanel {
             display: none;
@@ -436,23 +438,28 @@
             .start-here { margin-bottom: 6px; }
         }
         @media (max-width: 1400px) {
-            .amtl-logo { width: 132px; }
-            .seal { width: 84px; height: 84px; }
+            .amtl-logo { width: 148px; }
+            .seal { width: 92px; height: 92px; }
+            .inspector { padding-bottom: 140px; }
             .layout { grid-template-columns: 220px minmax(0, 1fr) 260px; }
             .prompt { font-size: 14px; }
             main { overflow: auto; padding: 12px 14px 120px; }
             .topbar { padding: 10px 14px; gap: 10px; }
             .screen-head h2 { font-size: 24px; }
             .start-here { padding: 8px 10px; }
-            #ck-privacy-wrap { left: 8px !important; right: auto !important; text-align: left; width: 204px; }
-            #ck-widget-btnbar { max-width: 204px; justify-content: flex-start; }
+            #ck-privacy-wrap { right: 8px !important; left: auto !important; text-align: right; }
+            #ck-widget-btnbar { justify-content: flex-end; }
         }
         @media (max-width: 1180px) {
             body { overflow: auto; }
             .app-shell { height: auto; min-height: 100dvh; overflow: visible; padding-bottom: 9em; }
             .topbar { grid-template-columns: 1fr; }
-            .layout, .content-grid { grid-template-columns: 1fr; }
-            main { overflow: visible; }
+            .layout { display: flex; flex-direction: column; }
+            .content-grid { grid-template-columns: 1fr; }
+            .mobile-menu { display: block; order: 1; border-bottom: 1px solid var(--line); }
+            .mobile-menu > summary { display: block; padding: 12px 16px; }
+            main { overflow: visible; order: 2; }
+            .inspector { order: 3; }
             .left-nav, .inspector { border: 0; border-bottom: 1px solid var(--line); }
             .seal-wrap { justify-content: flex-start; }
             .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -460,19 +467,21 @@
         }
         @media (max-width: 660px) {
             .rhythm .prompt, .prompt-source { display: block; }
-            .segments, .subtabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
-            .topbar, main, .left-nav, .inspector { padding: 12px; }
+            .segments, .subtabs, #metricGrid { display: none; }
+            .topbar, main, .left-nav, .inspector { padding: 8px 12px; }
+            .prompt { font-size: 14px; line-height: 1.3; }
             main, .left-nav, .inspector { padding-bottom: 9em; }
             #ck-privacy-wrap { position: static !important; margin: 12px; text-align: left; max-width: none; }
-            #ck-widget-btnbar { max-width: 100%; justify-content: flex-start; }
+            #ck-widget-btnbar { max-width: 100%; justify-content: flex-start; flex-wrap: wrap; }
             main, .left-nav, .inspector { padding-bottom: 12px; }
             .brand-strip { align-items: center; flex-direction: row; gap: 9px; }
             .identity { width: auto; min-width: 0; gap: 8px; }
-            .amtl-logo { width: 96px; }
-            .product-mark { width: 36px; height: 36px; border-radius: 10px; }
+            .amtl-logo { width: 112px; }
+            .product-mark { width: 40px; height: 40px; border-radius: 10px; }
             h1 { font-size: 18px; }
             .prompt { font-size: 15px; }
             .seal { width: 52px; height: 52px; }
+            .time-line { font-size: 14px; }
             .topbar { gap: 8px; padding: 10px 12px; }
             #ck-widget-btnbar button { padding: 6px 10px !important; }
             .metrics, .mini-grid, .screen-head, .timeline { grid-template-columns: 1fr; }
@@ -509,15 +518,13 @@
                 <p class="prompt" id="moneyPrompt">Loading the next useful money prompt...</p>
                 <div class="time-line">
                     <span id="placePart">Sydney</span>
-                    <span id="datePart">------</span>
-                    <span id="dayPart">---</span>
                     <span id="timePart">--:--</span>
+                    <span id="datePart">------</span>
                     <span id="weatherPart">Weather: not available — no live feed on this computer</span>
                 </div>
             </div>
             <div class="seal-wrap">
                 <div>
-                    <div class="meta">AMTL seal</div>
                     <strong>Clarity over cynicism</strong>
                     <p class="muted">Patent Pending</p>
                 </div>
@@ -526,12 +533,15 @@
         </header>
 
         <div class="layout">
-            <nav class="left-nav" id="leftNav" aria-label="CK Personal Finance sections"></nav>
+            <details class="mobile-menu" id="mobileMenu" open>
+                <summary>Menu</summary>
+                <nav class="left-nav" id="leftNav" aria-label="CK Personal Finance sections"></nav>
+            </details>
 
             <main id="main">
                 <div id="startHereCue" class="start-here" hidden>
                     <strong>Start here</strong>
-                    <p>Click Import, choose your bank file, then preview it.</p>
+                    <p>Click Import, choose your bank file, then preview it. That is the first step. It takes less than a minute.</p>
                     <button type="button" id="startHereGo">Open Import</button>
                     <button type="button" id="startHereDismiss">Got it</button>
                 </div>
@@ -551,7 +561,7 @@
                 <section class="content-grid">
                     <div class="panel" id="storedDetailPanel" tabindex="-1">
                         <div>
-                            <div class="meta" id="activeTabLabel">Today</div>
+                            <div class="meta" id="activeTabLabel">This page</div>
                             <h2 id="workTitle">Needs attention today</h2>
                             <p class="muted" id="workIntro">Tabs keep the centre calm; each button opens only the detail the user asked for.</p>
                         </div>
@@ -572,7 +582,7 @@
 
             <aside class="inspector" aria-label="Contextual helper rail">
                 <section class="inspector-card">
-                    <div class="meta">Contextual helper</div>
+                    <div class="meta">Help for this page</div>
                     <h2 id="helperTitle">Today</h2>
                     <p id="helperSummary" class="muted">Only the selected section is explained here.</p>
                     <div class="helper-grid" id="helperButtons"></div>
@@ -683,6 +693,7 @@
                 question: "What needs attention today?",
                 tabs: [
                     { id: "today", label: "Today", surface: "budget", title: "Today", copy: "See what needs a look today. If nothing is imported yet, start with Import." },
+                    { id: "privacy", label: "Privacy", surface: "admin", title: "Privacy", copy: "Your records stay on this computer. Export a backup, or delete everything if you mean it." },
                     { id: "changed", label: "What changed", surface: "local-notes", title: "What changed", copy: "A short change story instead of a long scroll of every evidence row." },
                     { id: "review-later", label: "Review later", surface: "reminders", title: "Review later", copy: "Park useful but non-urgent items so the app does not keep shouting." },
                     { id: "focus", label: "Focus mode", surface: "budget", title: "Focus mode", copy: "Only today's pulse, one next action, and the evidence link." }
@@ -794,7 +805,7 @@
                 question: "Is the system healthy and proven?",
                 tabs: [
                     { id: "readiness", label: "Readiness", surface: "admin", title: "Readiness", copy: "Data store, source search, routes, browser checks, and review boundaries." },
-                    { id: "privacy", label: "Privacy", surface: "admin", title: "Privacy", copy: "Private boundaries, provider gates, excluded NAS paths, and blocked external actions." },
+                    { id: "privacy", label: "Privacy", surface: "admin", title: "Privacy", copy: "Your records stay on this computer. Export a backup, or delete everything if you mean it." },
                     { id: "ai-routing", label: "AI routing", surface: "admin", title: "AI routing", copy: "No external AI calls. The Ask feature uses a local model on this machine." },
                     { id: "data-sources", label: "Data sources", surface: "admin", title: "Data sources", copy: "SQLite, local text search, uploads, and import source state." },
                     { id: "delivery-matrix", label: "Delivery matrix", surface: "admin", title: "Delivery matrix", copy: "The implementation matrix lives here, not in the normal user screen." }
@@ -820,7 +831,7 @@
             uploads: {intro: "Upload evidence for search. Transaction reconciliation is not performed.", rows: [["CSV or PDF", "Local", "Upload a file you choose. Nothing is sent."]], actions: ["uploadFile", "searchEvidence"], visuals: []},
             "custom-report": {intro: "Pick a grouping, measures and filters. Every total opens to its exact transactions.", rows: [["Custom report", "Working", "Uses imported rows only. Nothing is sent."]], actions: ["openRows"], visuals: []},
             today: {
-                intro: "The first screen answers: what matters today, what changed, what is backed by evidence, and what can safely happen next.",
+                intro: "See what needs a look today. If nothing is imported yet, start with Import.",
                 rows: [
                     ["Today", "From your records", "Import a statement to see what needs care. Empty screens stay empty."],
                     ["Needs attention", "From imported rows", "Only items backed by your records appear here."],
@@ -1342,7 +1353,8 @@
                 { id: "start", label: "Start", question: "What do I do first?", tabs: [
                     { section: "overview", id: "today", label: "Today" },
                     { section: "tools", id: "import", label: "Import" },
-                    { section: "overview", id: "focus", label: "Focus mode" }
+                    { section: "overview", id: "focus", label: "Focus mode" },
+                    { section: "admin", id: "privacy", label: "Privacy" }
                 ]},
                 { id: "money", label: "My money", question: "Where did the money go?", tabs: [
                     { section: "money-flow", id: "accounts", label: "Accounts" },
@@ -1402,7 +1414,11 @@
                     }).join("")}
                 </details>`;
             document.querySelectorAll(".nav-button[data-tab]").forEach((button) => {
-                button.addEventListener("click", () => selectTab(button.dataset.section, button.dataset.tab));
+                button.addEventListener("click", () => {
+                    selectTab(button.dataset.section, button.dataset.tab);
+                    const menu = document.getElementById("mobileMenu");
+                    if (menu && window.matchMedia("(max-width: 1180px)").matches) menu.open = false;
+                });
             });
         }
 
@@ -1439,7 +1455,6 @@
             const tz = new Intl.DateTimeFormat("en-AU", { ...sydney, timeZoneName: "short" }).formatToParts(now).find((part) => part.type === "timeZoneName");
             document.getElementById("placePart").textContent = "Sydney";
             document.getElementById("datePart").textContent = `${pick("day")}${pick("month")}${pick("year")}`;
-            document.getElementById("dayPart").textContent = new Intl.DateTimeFormat("en-AU", { ...sydney, weekday: "long" }).format(now);
             document.getElementById("timePart").textContent = new Intl.DateTimeFormat("en-AU", { ...sydney, hour: "2-digit", minute: "2-digit" }).format(now) + " Sydney time (" + ((tz && tz.value) || "AEST/AEDT") + ")";
             document.getElementById("weatherPart").textContent = "Weather: not available — no live feed on this computer";
         }
@@ -1527,11 +1542,12 @@
             tip.className = "tip";
             tip.setAttribute("aria-label", "What is this page for?");
             tip.dataset.tip = "This page shows one money job. Read the plain sentence under the title, then take the next step. You can ignore the rest until you need it.";
+            tip.textContent = "?";
             document.getElementById("screenTitle").appendChild(tip);
             document.getElementById("screenCopy").textContent = tab.copy;
             var dcls = state.cockpit?.persistence?.demo_data?.classification;
             document.getElementById("modePill").textContent = !state.cockpit?.claim.database_ready ? "Database unavailable" : (dcls === "mixed" ? "Local records (import + sample)" : (dcls === "demo_only" ? "Synthetic demo - local records" : "Local records"));
-            document.getElementById("adminProofCard").classList.toggle("hidden", state.section !== "admin");
+            document.getElementById("adminProofCard").classList.toggle("hidden", state.tab === "privacy" || state.section !== "admin");
         }
 
         function renderMetrics() {
@@ -1560,7 +1576,7 @@
 
         function renderWork() {
             const content = currentContent();
-            document.getElementById("activeTabLabel").textContent = currentTab().label;
+            document.getElementById("activeTabLabel").textContent = "This page";
             document.getElementById("workTitle").textContent = "What to do next";
             const implemented = Object.keys(tabContent).concat(["today","accounts","transactions","bills","subscriptions","goals","debt","reminders","scenarios","evidence-search","uploads","monthly-story","ai-routing","ask-money","import","forecast","safe-to-spend","fees","merchants","refunds","budget","net-worth","investments","cgt","super","tax-estimate","insurance","calculators","vault","changed","review-later","focus","run-rate","sinking-funds","cancellation","renewals","disputes","money-memory","rules","receipt-matcher","evidence-gaps","tax-pack","nas-sources","explain-this","build-scenario","find-evidence","forecast-report","subscription-report","renewals-report","evidence-report","refunds-report","spending-change-report","data-quality-report","readiness","privacy","data-sources","delivery-matrix","custom-report"]);
             document.getElementById("workIntro").textContent = "Read the plain note, then take one next step.";
@@ -1589,7 +1605,7 @@
                     ? `expected ~${row.next_expected} - that date has passed; no newer matching transaction in imported records`
                     : `historical projection: expected ~${row.next_expected} is long past; no newer matching transaction in imported records`);
             if (rows.uploads && state.section === "evidence") rows.uploads.forEach((row) => list.push(["Upload receipt", `Record ${row.id}: ${row.original_filename} - ${row.indexed_chunks} indexed chunks (${row.created_at})`]));
-            if (rows.receipts) rows.receipts.forEach((row) => list.push(["Activity record", `Record ${row.id}: ${row.context} (${row.created_at})`]));
+            if (rows.receipts && !["today", "focus", "privacy"].includes(state.tab)) rows.receipts.forEach((row) => list.push(["Saved note", `Note ${row.id}: ${row.context} (${row.created_at})`]));
             if (rows.transactions) rows.transactions.forEach((row) => list.push([row.source_state === "user_import" ? "Imported transaction" : "Sample transaction", `${row.date}: ${row.description} - ${money(row.amount)} (${row.category})`]));
             if (rows.bills_detected) rows.bills_detected.forEach((row) => list.push(["Detected bill", `${row.merchant}: ${money(row.amount)} ${row.cadence}${row.variable_amount ? " (variable)" : ""}, seen ${row.times_seen}x, last seen ${row.last_date}, ${detectedWhen(row)}`]));
             if (rows.subscriptions_detected) rows.subscriptions_detected.forEach((row) => list.push(["Detected subscription", `${row.merchant}: ${money(row.amount)} ${row.cadence}, seen ${row.times_seen}x, last seen ${row.last_date}, ${detectedWhen(row)} (${money(row.annual_cost)}/yr)`]));
@@ -1603,44 +1619,44 @@
             if (rows.import_batches) rows.import_batches.forEach((row) => list.push(["Import batch", `${row.original_filename}: ${row.rows_committed} rows, ${money(row.amount_total)} into ${row.account_name} - ${row.status}${row.undone_at ? " (undone " + row.undone_at + ")" : ""}`]));
             const fc = rows.forecast;
             if (fc && !fc.unavailable) {
-                list.push(["Forecast honesty", fc.honesty]);
+                list.push(["How this forecast is made", fc.honesty]);
                 if (fc.month_end) list.push(["Month-end estimate", `${money(fc.month_end.estimate)} on ${fc.month_end.end_date}: cash ${money(fc.month_end.cash_now)} + income ${money(fc.month_end.income_expected)} - committed ${money(fc.month_end.committed)} - variable ${money(fc.month_end.variable_projection)}`]);
-                if (fc.thirty_day) list.push(["30-day estimate", `${money(fc.thirty_day.estimate)} on ${fc.thirty_day.end_date}: cash ${money(fc.thirty_day.cash_now)} + income ${money(fc.thirty_day.income_expected)} - committed ${money(fc.thirty_day.committed)} - variable ${money(fc.thirty_day.variable_projection)}`]);
+                if (fc.thirty_day) list.push(["Next 30 days", `${money(fc.thirty_day.estimate)} on ${fc.thirty_day.end_date}: cash ${money(fc.thirty_day.cash_now)} + income ${money(fc.thirty_day.income_expected)} - committed ${money(fc.thirty_day.committed)} - variable ${money(fc.thirty_day.variable_projection)}`]);
                 ((fc.thirty_day && fc.thirty_day.due) || []).slice(0, 6).forEach((row) => list.push(["Committed item", `${row.merchant}: ${money(row.total)} (${row.occurrences}x ${row.cadence}), first due ${row.first_due}`]));
-                (fc.assumptions || []).forEach((a) => list.push(["Assumption", a]));
+                (fc.assumptions || []).forEach((a) => list.push(["What this estimate assumes", a]));
             }
             const sts = rows.safe_to_spend;
             if (sts && !sts.unavailable) {
                 if (!sts.transactions_seen) {
                     list.push(["Safe-to-spend", "Import a statement to see this."]);
                 } else {
-                    list.push(["Safe-to-spend honesty", sts.honesty]);
+                    list.push(["How safe-to-spend is made", sts.honesty]);
                     list.push(["Safe-to-spend", `${money(sts.safe_total)} total, about ${money(sts.per_day)}/day over ${sts.days_to_income} day(s): cash ${money(sts.cash_now)} - committed ${money(sts.committed_30d)} - buffer ${money(sts.buffer_target)}`]);
-                    (sts.assumptions || []).forEach((a) => list.push(["Assumption", a]));
+                    (sts.assumptions || []).forEach((a) => list.push(["What this estimate assumes", a]));
                 }
             }
             const fr = rows.fees_report;
             if (fr && !fr.unavailable) {
-                list.push(["Scan honesty", fr.honesty]);
+                list.push(["How this scan works", fr.honesty]);
                 if (fr.fee_total) list.push(["Fees total", `${money(-Math.abs(fr.fee_total))} across ${fr.transactions_seen} imported rows scanned`]);
                 (fr.fees || []).forEach((row) => list.push(["Fee row", `${row.date}: ${row.description} - ${money(row.amount)} (${row.account_name})`]));
                 (fr.duplicates || []).forEach((row) => list.push(["Possible duplicate", `${row.merchant}: ${money(row.amount)} on ${row.first_date} and ${row.second_date} (${row.gap_days} day(s) apart)`]));
                 (fr.price_changes || []).forEach((row) => list.push(["Price change", `${row.merchant}: ${money(row.was)} -> ${money(row.now)} (${row.change_pct}%), ${row.first_date} to ${row.last_date}`]));
                 (fr.unusual || []).forEach((row) => list.push(["Unusual amount", `${row.date}: ${row.description} - ${money(row.amount)} (usual ${money(row.usual)})`]));
-                (fr.assumptions || []).forEach((a) => list.push(["Assumption", a]));
+                (fr.assumptions || []).forEach((a) => list.push(["What this scan assumes", a]));
             }
             const mr = rows.merchants;
             if (mr && !mr.unavailable) {
-                list.push(["Merchant honesty", mr.honesty]);
+                list.push(["How merchants were grouped", mr.honesty]);
                 (mr.merchants || []).forEach((row) => list.push(["Merchant", `${row.display}${row.alias ? " (alias for " + row.name + ")" : ""}: ${row.count} row(s), ${money(row.total)} total, last ${row.last_date} - ${row.category}`]));
             }
             const rf = rows.refunds;
             if (rf && !rf.unavailable) {
-                list.push(["Refund honesty", rf.honesty]);
+                list.push(["How refunds were checked", rf.honesty]);
                 (rf.expected || []).forEach((row) => list.push(["Expected refund", `${row.merchant}: ${money(row.amount)} expected by ${row.expected_date}${row.note ? " - " + row.note : ""}`]));
                 (rf.received || []).forEach((row) => list.push(["Received refund", `${row.date}: ${row.description} - ${money(row.amount)} (${row.account_name})`]));
                 (rf.resolved || []).forEach((row) => list.push(["Resolved refund", `${row.merchant}: ${money(row.amount)} - ${row.status} ${row.resolved_at || ""}`]));
-                (rf.assumptions || []).forEach((a) => list.push(["Assumption", a]));
+                (rf.assumptions || []).forEach((a) => list.push(["What this check assumes", a]));
             }
             const toolRows = currentContent().rows.slice(0, 2).map(([title, status, text]) => [status, `${title}: ${text}`]);
             var dcls2 = state.cockpit.persistence.demo_data?.classification;
@@ -1650,7 +1666,7 @@
                     <div><span class="meta">${escapeHtml(label)}</span><p>${escapeHtml(text)}</p></div>
                     <button class="action" data-explain="${escapeHtml(label)}">Explain</button>
                 </article>
-            `).join("") || `<p class="muted">No named rows found for this view.</p>`;
+            `).join("") || `<p class="muted">Nothing to show here yet. Import a bank file if you have not already.</p>`;
             document.querySelectorAll("[data-explain]").forEach((button) => {
                 button.addEventListener("click", () => {
                     state.helperKey = "why";
@@ -1783,7 +1799,9 @@
         function renderHelper() {
             const content = currentContent();
             document.getElementById("helperTitle").textContent = "How to use this page";
-            document.getElementById("helperSummary").textContent = `This page is for: ${currentSection().question}`;
+            document.getElementById("helperSummary").textContent = state.tab === "privacy"
+                ? "This page is for: keeping your records on this computer."
+                : `This page is for: ${currentSection().question}`;
             document.getElementById("helperButtons").innerHTML = "";
             document.getElementById("helperBody").textContent = "Look at the middle, then take one next step. If a word is unclear, use the ? beside the title.";
             document.getElementById("helperDetails").innerHTML = `

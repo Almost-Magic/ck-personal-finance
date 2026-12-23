@@ -9,6 +9,11 @@ def test_loop3_header_contact_and_start_here():
     assert "advisory@almostmagic.net.au" in js
     assert "Start here" in html
     assert "startHereCue" in js
+    assert 'id="timePart"' in html
+    assert html.find('id="placePart"') < html.find('id="timePart"') < html.find('id="datePart"')
+    assert "Forecast honesty" not in html
+    assert "The first screen answers" not in html
+    assert 'tip.textContent = "?"' in html
 
 
 def test_feedback_stays_local(client):

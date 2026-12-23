@@ -35,23 +35,27 @@ This audit is the Loop 3 standing check before handover. It looks at calm feel, 
 8. Add one dismissible Start here cue: Import a bank file.
 9. Re-check every toggle, tip, form and link.
 
-## Status after fixes
+## Follow-up after the live audit pass
 
-Re-verified on 24 December 2026, Sydney time (AEDT), against the live local server.
+A later live pass found leftover issues on the same build: repeated Today labels, the old Today intro, honesty jargon, an empty `?` circle, raw keys on some report screens, Privacy hard to find, Open Import leaving the cue open, empty feedback causing a console 400, and mobile Today sitting below a long menu.
+
+Those items were fixed and re-checked on 24 December 2026, Sydney time (AEDT).
+
+## Status after fixes
 
 | ID | Result |
 |---|---|
-| L3-01 | Fixed. Today no longer repeats the same heading three times. Empty counts stay quiet and honest. |
-| L3-02 | Fixed. Header shows Sydney, `ddmmyy`, Sydney time with AEDT/AEST, and honest weather unavailable. |
+| L3-01 | Fixed. Today shows one page title. The old intro is gone. Empty counts stay quiet. |
+| L3-02 | Fixed. Header order is Sydney, Sydney time with AEDT/AEST, `ddmmyy`, then honest weather unavailable. |
 | L3-03 | Fixed. Header items stay visible at 1366×768, 1280×800 and 390×844. |
-| L3-04 | Fixed. Default menu is grouped and collapsible around customer jobs. Admin sits in More screens. |
-| L3-05 | Fixed. `?` tips, plain-language copy, and Explain this no longer dump raw keys. |
-| L3-06 | Fixed. Right panel explains how to use the page and the next step, without repeating the middle heading. |
-| L3-07 | Fixed. Contact and feedback stay on this computer. Patent Pending is on the seal and contact panel. |
+| L3-04 | Fixed. Default menu is grouped and collapsible. Privacy is in Start. Admin stays in More screens. |
+| L3-05 | Fixed. The `?` is visible, opens on click or tap, and report screens use plain sentences. |
+| L3-06 | Fixed. Right panel explains how to use the page and the next step. |
+| L3-07 | Fixed. Contact and feedback stay on this computer. Empty save asks for a note without a failed request. Patent Pending stays on the seal and contact panel. |
 | L3-08 | Fixed. Empty and readiness copy is plain English with one next action. |
-| L3-09 | Fixed. Laptop and mobile layouts keep the header, menu, and next action usable. |
-| L3-10 | Fixed. Dismissible Start here cue points to Import. |
-| L3-11 | Fixed. Live clicks covered Start here, Import, Got it, Contact save, `?` tip, and Budget vs actual. |
+| L3-09 | Fixed. Laptop layouts keep the helper readable. Mobile shows Menu, Start here, and Today on the first screen. |
+| L3-10 | Fixed. Dismissible Start here cue points to Import. Open Import closes the cue. |
+| L3-11 | Fixed. Live clicks covered Start here, Import, `?` tip, Contact save, Privacy, Monthly money story, Explain this, and Budget vs actual. |
 
 Remaining Loop 3 issues: **zero**.
 
