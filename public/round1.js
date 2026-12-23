@@ -52,6 +52,8 @@
 
   async function renderTab(tab) {
     window.__ckTab = tab;
+    const work = document.getElementById("workList");
+    if (work) work.innerHTML = "";
     try {
       if (tab === "budget") return renderBudget();
       if (tab === "goals") return renderGoals();
@@ -78,6 +80,14 @@
         "data-quality-report": "data-quality-report",
         "monthly-story": "monthly-story"
       };
+      if (tab === "custom-report") {
+        const fields = await getJson("/api/personal-finance/reports/custom/fields");
+        show(`<h3>Custom report</h3><p>${fields.honesty || "Pick a grouping, measures and filters."}</p>
+          <p>Open the Reports button at the bottom right to run the picker. Every total opens to its exact transactions. Nothing is sent.</p>
+          <p>Imported categories: ${(fields.filters && fields.filters.categories || []).join(", ") || "none yet"}.</p>`);
+        return;
+      }
+      if (tab === "privacy") return renderPrivacy();
       if (reportMap[tab]) return renderReport(reportMap[tab]);
       const moduleMap = {
         "run-rate": "run-rate",
@@ -181,14 +191,22 @@
         <input name="disposed_on" type="date" required>
         <select name="method"><option>FIFO</option><option>LIFO</option><option>SPECIFIC</option></select>
         <button>Calculate</button>
-      </form><pre id="cgt-out"></pre>`);
+      </form>
+      <form id="loss-form"><input name="tax_year" placeholder="Tax year e.g. 2025-26" required> <input name="amount" type="number" step="0.01" placeholder="Carried-forward loss" required> <button>Record capital loss</button></form>
+      <pre id="cgt-out"></pre>`);
+    document.getElementById("loss-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await getJson("/api/personal-finance/cgt/losses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tax_year: fd.get("tax_year"), amount: Number(fd.get("amount")) }) });
+      document.getElementById("cgt-out").textContent = "Capital loss recorded. Calculate a disposal to apply it.";
+    };
     document.getElementById("cgt-form").onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const body = Object.fromEntries(fd.entries());
       body.quantity = Number(body.quantity); body.proceeds = Number(body.proceeds);
       const data = await getJson("/api/personal-finance/cgt/wizard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      document.getElementById("cgt-out").innerHTML = pretty(data);
+      document.getElementById("cgt-out").innerHTML = pretty(data) + "<p>" + (data.loss_note || "") + "</p><p>" + (data.disclaimer || "") + "</p>";
     };
   }
 
@@ -427,6 +445,22 @@
       try { await post(`/api/personal-finance/sms/drafts/${b.dataset.smsSend}/send`); } catch (err) { alert(err.message); }
       renderSms();
     });
+  }
+
+  async function renderPrivacy() {
+    const clock = await getJson("/api/personal-finance/clock");
+    show(`<h3>Privacy</h3>
+      <p>Your records stay in the local data folder on this computer. Nothing is sent unless you export a file yourself.</p>
+      <p>${clock.datetime_display}. Locale ${clock.locale}. Timezone ${clock.timezone}.</p>
+      <p><button id="priv-export" type="button">Export everything</button> <button id="priv-delete" type="button">Delete all local records</button></p>
+      <p id="priv-out"></p>`);
+    document.getElementById("priv-export").onclick = () => { window.location = "/api/personal-finance/export-all"; };
+    document.getElementById("priv-delete").onclick = async () => {
+      const typed = prompt("Type DELETE to remove every local record. This cannot be undone.");
+      if (typed !== "DELETE") { document.getElementById("priv-out").textContent = "Nothing was removed."; return; }
+      const result = await getJson("/api/personal-finance/delete-all", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "DELETE" }) });
+      document.getElementById("priv-out").textContent = result.note;
+    };
   }
 
   window.CKPFRound1 = { renderTab };

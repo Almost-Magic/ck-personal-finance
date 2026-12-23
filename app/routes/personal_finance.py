@@ -474,6 +474,8 @@ from app.services.statement_import import (
     list_transactions,
     undo_last_import,
     update_category,
+    list_import_history,
+    last_import_change,
 )
 
 

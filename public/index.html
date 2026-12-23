@@ -659,7 +659,7 @@
                 open: false,
                 question: "Why does the app think this?",
                 tabs: [
-                    { id: "uploads", label: "Upload evidence", surface: "tax", title: "Upload evidence", copy: "Save a synthetic CSV or PDF on this local server for evidence review." },
+                    { id: "uploads", label: "Upload evidence", surface: "tax", title: "Upload evidence", copy: "Save a CSV or PDF you choose on this computer for evidence review." },
                     { id: "evidence-search", label: "Sources & Search", surface: "tax", title: "Evidence search", copy: "Search approved documents and indexed source evidence." },
                     { id: "receipt-matcher", label: "Receipt matcher", surface: "tax", title: "Receipt matcher", copy: "Link receipts, invoices, PDFs, and imported rows to money objects." },
                     { id: "evidence-gaps", label: "Evidence gaps", surface: "tax", title: "Evidence gaps", copy: "Show what needs one more source, not as blame but as confidence repair." },
@@ -692,7 +692,8 @@
                     { id: "evidence-report", label: "Evidence report", surface: "reports", title: "Evidence report", copy: "Freshness, gaps, matched records, NAS sources, and evidence links." },
                     { id: "refunds-report", label: "Refunds and disputes", surface: "reports", title: "Refunds and disputes", copy: "Refund promises, dispute packets, waiting state, and follow-up dates." },
                     { id: "spending-change-report", label: "Spending change", surface: "reports", title: "Spending change", copy: "New merchants, changed categories, unusual charges, duplicate charges, and fees." },
-                    { id: "data-quality-report", label: "Data quality", surface: "reports", title: "Data quality", copy: "What is fresh, what is missing, what is inferred, and what needs repair." }
+                    { id: "data-quality-report", label: "Data quality", surface: "reports", title: "Data quality", copy: "What is fresh, what is missing, what is inferred, and what needs repair." },
+                    { id: "custom-report", label: "Custom report", surface: "reports", title: "Custom report", copy: "Pick a grouping, measures and filters. Every total opens to its exact transactions." }
                 ]
             },
             {
@@ -713,7 +714,7 @@
         const topSections = ["overview", "money-flow", "planning", "tools", "evidence", "chat", "reports", "admin"];
 
         const tabContent = {
-            accounts: {intro: "Balances from the local database.", rows: [["Accounts", "Stored", "Source labels identify synthetic balances."]], actions: ["openRows", "createReceipt", "createReport"], visuals: []},
+            accounts: {intro: "Balances from the local database.", rows: [["Accounts", "Stored", "Source labels identify imported, manual, or labelled sample balances."]], actions: ["openRows", "createReceipt", "createReport"], visuals: []},
             budget: {intro: "Set a monthly budget and see variance and the forecast line.", rows: [["Budget vs actual", "Working", "Variance by category from imported spending."]], actions: ["openRows"], visuals: []},
             "net-worth": {intro: "Assets, liabilities and net worth over time.", rows: [["Net worth", "Working", "Snapshot history is saved when you ask."]], actions: ["openRows"], visuals: []},
             investments: {intro: "Holdings and purchase lots. Prices are the figures you enter.", rows: [["Portfolio", "Working", "No live price feed."]], actions: ["openRows"], visuals: []},
@@ -725,12 +726,13 @@
             vault: {intro: "Optional encrypted vault and session-only mode.", rows: [["Vault", "Working", "AES-256-GCM and Argon2id."]], actions: ["openRows"], visuals: []},
             "sms-drafts": {intro: "Prepare text message reminders on this computer. Nothing is sent unless you set up TextBee and approve each message.", rows: [["Text reminders", "Local drafts", "Nothing is sent from this screen unless you approve it."]], actions: [], visuals: []},
             debt: {intro: "Repayment records for review. No payment is made.", rows: [["Debt plans", "Stored", "Review amounts before making a decision."]], actions: ["openRows", "createReceipt"], visuals: []},
-            uploads: {intro: "Upload evidence for search. Transaction reconciliation is not performed.", rows: [["CSV or PDF", "Local", "Use fictional files in this demo."]], actions: ["uploadFile", "searchEvidence"], visuals: []},
+            uploads: {intro: "Upload evidence for search. Transaction reconciliation is not performed.", rows: [["CSV or PDF", "Local", "Upload a file you choose. Nothing is sent."]], actions: ["uploadFile", "searchEvidence"], visuals: []},
+            "custom-report": {intro: "Pick a grouping, measures and filters. Every total opens to its exact transactions.", rows: [["Custom report", "Working", "Uses imported rows only. Nothing is sent."]], actions: ["openRows"], visuals: []},
             today: {
                 intro: "The first screen answers: what matters today, what changed, what is backed by evidence, and what can safely happen next.",
                 rows: [
-                    ["Today money pulse", "One calm sentence", "Review reminders, debt scenario, and evidence before deciding."],
-                    ["Needs attention", "3 named rows", "Tax evidence review, credit card clean-down, and private health review."],
+                    ["Today", "From your records", "Import a statement to see what needs care. Empty screens stay empty."],
+                    ["Needs attention", "From imported rows", "Only items backed by your records appear here."],
                     ["Safe next step", "Review first", "Open exact rows, then create an activity record if the decision should be remembered."]
                 ],
                 actions: ["openRows", "createReceipt", "searchEvidence"],
@@ -1059,7 +1061,7 @@
                 rows: [
                     ["What happened", "Story", "Month summary, change drivers, bills, subscriptions, evidence gaps."],
                     ["Next month", "Useful", "Review queue and private reminders."],
-                    ["Export", "Private", "PDF/DOCX later; current runtime creates report records."]
+                    ["Export", "Private", "Custom reports export as CSV or PDF on this computer. Nothing is sent."]
                 ],
                 actions: ["createReport", "openRows"],
                 visuals: ["timeline", "trend", "evidenceChain"]
@@ -1169,7 +1171,7 @@
                 rows: [
                     ["SQLite", "Runtime", "Local database; no server required."],
                     ["Approved docs", "Sources", "Product docs and evidence are indexed for search."],
-                    ["NAS", "Disabled in demo", "Only synthetic repository evidence is used."]
+                    ["NAS", "Local folder", "Index approved NAS roots on this machine. Nothing is sent."]
                 ],
                 actions: ["indexNas", "searchEvidence", "showProof"],
                 visuals: ["evidenceChain"]
@@ -1177,9 +1179,9 @@
             "delivery-matrix": {
                 intro: "The matrix is evidence for operators, not normal-user content.",
                 rows: [
-                    ["Local demo", "Testing", "Record-backed actions are covered by the current test report."],
-                    ["Full product", "Incomplete", "Preview tabs need their workflows implemented and verified."],
-                    ["True blockers", "External", "Need targets, credentials, contracts, or approval."]
+                    ["Local records", "Working", "Import, budget, goals, reports, vault and calculators run on this computer."],
+                    ["Full product", "Working", "Named reports, household modules, Rule 18 import comparison, and privacy export/delete are in this build."],
+                    ["True blockers", "External", "Windows bundle rebuild, live download page, and any hosted tier stay outside this repository change."]
                 ],
                 actions: ["runAudit", "showProof"],
                 visuals: ["comparison"]
@@ -1328,11 +1330,13 @@
 
         function formatLocalDate() {
             const now = new Date();
-            const day = new Intl.DateTimeFormat("en-AU", { day: "2-digit" }).format(now);
-            const month = new Intl.DateTimeFormat("en-AU", { month: "short" }).format(now).slice(0, 3);
+            const sydney = { timeZone: "Australia/Sydney" };
+            const day = new Intl.DateTimeFormat("en-AU", { ...sydney, day: "2-digit" }).format(now);
+            const month = new Intl.DateTimeFormat("en-AU", { ...sydney, month: "short" }).format(now).slice(0, 3);
+            const tz = new Intl.DateTimeFormat("en-AU", { ...sydney, timeZoneName: "short" }).formatToParts(now).find((part) => part.type === "timeZoneName");
             document.getElementById("datePart").textContent = `${day} ${month}`;
-            document.getElementById("dayPart").textContent = new Intl.DateTimeFormat("en-AU", { weekday: "long" }).format(now);
-            document.getElementById("timePart").textContent = new Intl.DateTimeFormat("en-AU", { hour: "2-digit", minute: "2-digit" }).format(now);
+            document.getElementById("dayPart").textContent = new Intl.DateTimeFormat("en-AU", { ...sydney, weekday: "long" }).format(now);
+            document.getElementById("timePart").textContent = new Intl.DateTimeFormat("en-AU", { ...sydney, hour: "2-digit", minute: "2-digit" }).format(now) + " Sydney time (" + ((tz && tz.value) || "AEST/AEDT") + ")";
         }
 
         async function requestJson(path, options) {
@@ -1447,10 +1451,13 @@
             const content = currentContent();
             document.getElementById("activeTabLabel").textContent = currentTab().label;
             document.getElementById("workTitle").textContent = currentTab().title;
-            const implemented = Object.keys(tabContent).concat(["today","accounts","transactions","bills","subscriptions","goals","debt","reminders","scenarios","evidence-search","uploads","monthly-story","ai-routing","ask-money","import","forecast","safe-to-spend","fees","merchants","refunds","budget","net-worth","investments","cgt","super","tax-estimate","insurance","calculators","vault","changed","review-later","focus","run-rate","sinking-funds","cancellation","renewals","disputes","money-memory","rules","receipt-matcher","evidence-gaps","tax-pack","nas-sources","explain-this","build-scenario","find-evidence","forecast-report","subscription-report","renewals-report","evidence-report","refunds-report","spending-change-report","data-quality-report","readiness","privacy","data-sources","delivery-matrix"]);
+            const implemented = Object.keys(tabContent).concat(["today","accounts","transactions","bills","subscriptions","goals","debt","reminders","scenarios","evidence-search","uploads","monthly-story","ai-routing","ask-money","import","forecast","safe-to-spend","fees","merchants","refunds","budget","net-worth","investments","cgt","super","tax-estimate","insurance","calculators","vault","changed","review-later","focus","run-rate","sinking-funds","cancellation","renewals","disputes","money-memory","rules","receipt-matcher","evidence-gaps","tax-pack","nas-sources","explain-this","build-scenario","find-evidence","forecast-report","subscription-report","renewals-report","evidence-report","refunds-report","spending-change-report","data-quality-report","readiness","privacy","data-sources","delivery-matrix","custom-report"]);
             document.getElementById("workIntro").textContent = content.intro;
-            if (window.CKPFRound1) { window.CKPFRound1.renderTab(state.tab); }
-            document.getElementById("workList").innerHTML = content.rows.slice(0, 1).map(([title, status, text]) => `
+            if (window.CKPFRound1) {
+                window.CKPFRound1.renderTab(state.tab);
+                document.getElementById("workList").innerHTML = "";
+            } else {
+                document.getElementById("workList").innerHTML = content.rows.slice(0, 1).map(([title, status, text]) => `
                 <article class="row-panel">
                     <div>
                         <strong>${escapeHtml(title)}</strong>
@@ -1459,6 +1466,7 @@
                     <span class="status-pill">${escapeHtml(status)}</span>
                 </article>
             `).join("");
+            }
         }
 
         function renderDetails() {
@@ -1929,7 +1937,11 @@
     +'<label style="display:block;margin:4px 0;cursor:pointer"><input type="checkbox" id="ck-tgl-nam" style="margin-right:6px">Hide account names &amp; numbers</label>'
     +'<div style="margin-top:8px;border-top:1px solid #444;padding-top:8px">'
     +'<button id="ck-demo-btn" type="button" style="width:100%;padding:6px;border-radius:8px;border:1px solid #888;background:#222;color:#eee;cursor:pointer">Demo data…</button>'
-    +'<div id="ck-demo-note" style="margin-top:4px;opacity:.6;font-size:11px"></div></div>';
+    +'<div id="ck-demo-note" style="margin-top:4px;opacity:.6;font-size:11px"></div>'
+    +'<div style="margin-top:8px;border-top:1px solid #444;padding-top:8px">'
+    +'<button id="ck-export-all" type="button" style="width:100%;padding:6px;border-radius:8px;border:1px solid #888;background:#222;color:#eee;cursor:pointer">Export everything</button>'
+    +'<button id="ck-delete-all" type="button" style="width:100%;margin-top:6px;padding:6px;border-radius:8px;border:1px solid #a66;background:#3b1e1e;color:#eee;cursor:pointer">Delete all local records</button>'
+    +'<div id="ck-privacy-status" style="margin-top:4px;opacity:.7;font-size:11px"></div></div></div>';
 
   var imp=document.createElement("div"); imp.id="ck-import-panel";
   imp.style.cssText="display:none;margin-bottom:8px;padding:12px;background:#1a1a1a;color:#eee;border:1px solid #666;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.5);width:380px;max-height:72vh;overflow:auto;text-align:left";
@@ -1988,6 +2000,19 @@
     apply();
   });
   panel.addEventListener("click",function(e){
+    if(e.target.id==="ck-export-all"){
+      window.location="/api/personal-finance/export-all";
+      return;
+    }
+    if(e.target.id==="ck-delete-all"){
+      var typed=prompt("Type DELETE to remove every local record. This cannot be undone.");
+      var st=document.getElementById("ck-privacy-status");
+      if(typed!=="DELETE"){ if(st)st.textContent="Nothing was removed."; return; }
+      fetch("/api/personal-finance/delete-all",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({confirm:"DELETE"})})
+        .then(function(r){return r.json().then(function(d){return {ok:r.ok,d:d};});})
+        .then(function(res){ if(st)st.textContent=res.ok?res.d.note:(res.d.detail||"Delete failed."); if(res.ok)location.reload(); });
+      return;
+    }
     if(e.target.id!=="ck-demo-btn")return;
     fetch("/api/personal-finance/demo/visibility").then(function(r){return r.json();}).then(function(d){
       var demoBtn=document.getElementById("ck-demo-btn");
@@ -2061,19 +2086,27 @@
         if(!res.ok){ status(res.d.detail||"Preview failed."); return; }
         var d=res.d; impToken=d.token; impRows=d.rows;
         var s=document.getElementById("ck-imp-summary");
-        s.innerHTML="<b>"+d.rows_new+" rows will be added</b> ("+d.rows_duplicate+" duplicates skipped).<br>Account: "+d.account.name+" · balance "+fmt$(d.account.current_balance||0)+" → <b>"+fmt$(d.balance_after)+"</b>";
+        s.innerHTML="<b>"+d.rows_new+" new</b> · "+d.rows_duplicate+" already present · "+(d.rows_changed||0)+" amounts changed · "+(d.rows_missing||0)+" missing vs ledger.<br>Account: "+d.account.name+" · bank profile "+(d.bank_profile||"generic")+" · balance "+fmt$(d.account.current_balance||0)+" → <b>"+fmt$(d.balance_after)+"</b><br>"+(d.rule18||"Statement versus ledger, item by item.");
         var rows=document.getElementById("ck-imp-rows"); rows.innerHTML="";
         d.rows.forEach(function(r){
           var line=document.createElement("div");
           line.style.cssText="padding:3px 0;border-bottom:1px solid #333;font-size:12px"+(r.duplicate?";opacity:.45":"");
           var catOpts=(d.categories||[]).map(function(c){return '<option '+(c===r.category?"selected":"")+'>'+c+'</option>';}).join("");
-          line.innerHTML='<div>'+r.date+' · '+r.description+' · <b>'+fmt$(r.amount)+'</b>'+(r.duplicate?' · already imported':"")+'</div>'
+          var state=r.amount_changed?"amount changed":(r.duplicate?"already imported":"new");
+          line.innerHTML='<div>'+r.date+' · '+r.description+' · statement <b>'+fmt$(r.amount)+'</b>'+(r.ledger_amount!=null?' · ledger '+fmt$(r.ledger_amount):'')+' · '+state+'</div>'
+            +'<div style="opacity:.75;font-size:11px">'+(r.category_reason||"")+' · statement source '+(d.filename||"statement")+(r.ledger_amount!=null?' · ledger source imported ledger':' · ledger source not yet in ledger')+'</div>'
             +(r.duplicate?"":'<select data-rowcat="'+r.i+'" style="margin-top:2px;padding:2px;background:#111;color:#eee;border:1px solid #555;border-radius:5px;font-size:11px">'+catOpts+'</select>');
           rows.appendChild(line);
         });
+        ((d.disagreement&&d.disagreement.missing)||[]).forEach(function(m){
+          var miss=document.createElement("div");
+          miss.style.cssText="padding:3px 0;border-bottom:1px solid #333;font-size:12px;color:#e6c27a";
+          miss.textContent="Missing from this statement: "+m.date+" · "+m.description+" · ledger "+Number(m.ledger_amount).toLocaleString("en-AU",{style:"currency",currency:"AUD"})+" · ledger source "+(m.ledger_source||"imported ledger")+" · statement source "+(m.statement_source||d.filename);
+          rows.appendChild(miss);
+        });
         var c=document.getElementById("ck-imp-confirm");
-        c.style.display=d.rows_new?"block":"none";
-        c.textContent="Confirm import of "+d.rows_new+" rows";
+        c.style.display=(d.rows_new||d.rows_changed)?"block":"none";
+        c.textContent="Confirm import of "+d.rows_new+" new row"+(d.rows_new===1?"":"s")+(d.rows_changed?(" and "+d.rows_changed+" amount change"+(d.rows_changed===1?"":"s")):"");
         if(d.account && d.account.name && acctNames.indexOf(d.account.name)<0){
           acctNames.push(d.account.name);
           acctNames.sort(function(a,b){return b.length-a.length;});
