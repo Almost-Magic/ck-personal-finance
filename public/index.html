@@ -79,6 +79,8 @@
             min-height: 100dvh;
             overflow: hidden;
         }
+        main, .left-nav, .inspector { padding-bottom: 120px; }
+        #ck-widget-btnbar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; max-width: min(520px, calc(100vw - 24px)); }
         .topbar {
             display: grid;
             grid-template-columns: minmax(280px, 1fr) minmax(280px, 1.15fr) minmax(250px, 0.85fr);
@@ -140,6 +142,67 @@
             height: 106px;
             object-fit: contain;
             flex: 0 0 auto;
+        }
+        .start-here {
+            margin: 0 0 8px;
+            padding: 8px 12px;
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            background: #1c1a14;
+        }
+        .start-here p { margin: 4px 0 8px; }
+        .start-here button { margin-right: 8px; padding: 8px 12px; }
+        .tip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            margin-left: 6px;
+            border-radius: 50%;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-size: 12px;
+            cursor: help;
+            position: relative;
+        }
+        .tip:hover::after, .tip:focus::after {
+            content: attr(data-tip);
+            position: absolute;
+            left: 0;
+            top: 26px;
+            z-index: 30;
+            width: min(280px, 70vw);
+            padding: 8px 10px;
+            background: #1c1a14;
+            color: var(--text);
+            border: 1px solid var(--line);
+            border-radius: 7px;
+            font-weight: 500;
+            line-height: 1.35;
+        }
+        .plain-help { color: var(--muted); margin: 0 0 10px; }
+        #contactPanel {
+            display: none;
+            position: fixed;
+            right: 16px;
+            bottom: 72px;
+            z-index: 100000;
+            width: min(360px, calc(100vw - 24px));
+            padding: 12px;
+            background: #1a1a1a;
+            border: 1px solid #666;
+            border-radius: 10px;
+            text-align: left;
+        }
+        #contactPanel input, #contactPanel textarea {
+            width: 100%;
+            margin: 4px 0 8px;
+            padding: 8px;
+            background: #111;
+            color: #eee;
+            border: 1px solid #555;
+            border-radius: 6px;
         }
         .layout {
             display: grid;
@@ -368,29 +431,50 @@
         @media (max-width: 1400px) {
             .content-grid { grid-template-columns: 1fr; }
         }
+        @media (max-height: 820px) {
+            #metricGrid, #workIntro, #eli10 { display: none; }
+            .start-here { margin-bottom: 6px; }
+        }
+        @media (max-width: 1400px) {
+            .amtl-logo { width: 132px; }
+            .seal { width: 84px; height: 84px; }
+            .layout { grid-template-columns: 220px minmax(0, 1fr) 260px; }
+            .prompt { font-size: 14px; }
+            main { overflow: auto; padding: 12px 14px 120px; }
+            .topbar { padding: 10px 14px; gap: 10px; }
+            .screen-head h2 { font-size: 24px; }
+            .start-here { padding: 8px 10px; }
+            #ck-privacy-wrap { left: 8px !important; right: auto !important; text-align: left; width: 204px; }
+            #ck-widget-btnbar { max-width: 204px; justify-content: flex-start; }
+        }
         @media (max-width: 1180px) {
             body { overflow: auto; }
             .app-shell { height: auto; min-height: 100dvh; overflow: visible; padding-bottom: 9em; }
-            .topbar, .layout, .content-grid { grid-template-columns: 1fr; }
+            .topbar { grid-template-columns: 1fr; }
+            .layout, .content-grid { grid-template-columns: 1fr; }
             main { overflow: visible; }
             .left-nav, .inspector { border: 0; border-bottom: 1px solid var(--line); }
             .seal-wrap { justify-content: flex-start; }
             .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-            .amtl-logo { width: 148px; }
+            .amtl-logo { width: 128px; }
         }
         @media (max-width: 660px) {
-            .left-nav, .seal-wrap { display: none; }
-            .rhythm .prompt, .prompt-source { display: none; }
+            .rhythm .prompt, .prompt-source { display: block; }
             .segments, .subtabs { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); }
-
             .topbar, main, .left-nav, .inspector { padding: 12px; }
-            main { padding-bottom: 9em; }
+            main, .left-nav, .inspector { padding-bottom: 9em; }
+            #ck-privacy-wrap { position: static !important; margin: 12px; text-align: left; max-width: none; }
+            #ck-widget-btnbar { max-width: 100%; justify-content: flex-start; }
+            main, .left-nav, .inspector { padding-bottom: 12px; }
             .brand-strip { align-items: center; flex-direction: row; gap: 9px; }
             .identity { width: auto; min-width: 0; gap: 8px; }
-            .amtl-logo { width: 118px; }
-            .product-mark { width: 46px; height: 46px; border-radius: 12px; }
+            .amtl-logo { width: 96px; }
+            .product-mark { width: 36px; height: 36px; border-radius: 10px; }
             h1 { font-size: 18px; }
-            .seal { width: 82px; height: 82px; }
+            .prompt { font-size: 15px; }
+            .seal { width: 52px; height: 52px; }
+            .topbar { gap: 8px; padding: 10px 12px; }
+            #ck-widget-btnbar button { padding: 6px 10px !important; }
             .metrics, .mini-grid, .screen-head, .timeline { grid-template-columns: 1fr; }
             .segment, .tab-button, .action, .visual-button, .metric { width: 100%; }
         }
@@ -424,17 +508,18 @@
                 <div class="prompt-source" id="promptSource">Money note</div>
                 <p class="prompt" id="moneyPrompt">Loading the next useful money prompt...</p>
                 <div class="time-line">
-                    <span id="datePart">-- ---</span>
+                    <span id="placePart">Sydney</span>
+                    <span id="datePart">------</span>
                     <span id="dayPart">---</span>
                     <span id="timePart">--:--</span>
-                    <span id="weatherPart">Weather/status: checking readiness</span>
+                    <span id="weatherPart">Weather: not available — no live feed on this computer</span>
                 </div>
             </div>
             <div class="seal-wrap">
                 <div>
                     <div class="meta">AMTL seal</div>
                     <strong>Clarity over cynicism</strong>
-                    <p class="muted">Evidence, reports, and deeper visuals open only when asked.</p>
+                    <p class="muted">Patent Pending</p>
                 </div>
                 <img class="seal" src="static/assets/amtl-seal.png" alt="AMTL clarity over cynicism seal">
             </div>
@@ -444,6 +529,12 @@
             <nav class="left-nav" id="leftNav" aria-label="CK Personal Finance sections"></nav>
 
             <main id="main">
+                <div id="startHereCue" class="start-here" hidden>
+                    <strong>Start here</strong>
+                    <p>Click Import, choose your bank file, then preview it.</p>
+                    <button type="button" id="startHereGo">Open Import</button>
+                    <button type="button" id="startHereDismiss">Got it</button>
+                </div>
                 <section class="screen-head">
                     <div>
                         <div class="meta" id="breadcrumb">Overview</div>
@@ -591,7 +682,7 @@
                 open: true,
                 question: "What needs attention today?",
                 tabs: [
-                    { id: "today", label: "Today", surface: "budget", title: "Today", copy: "Start with the money items that need care now: next bills, quiet risks, recent changes, and safe review actions." },
+                    { id: "today", label: "Today", surface: "budget", title: "Today", copy: "See what needs a look today. If nothing is imported yet, start with Import." },
                     { id: "changed", label: "What changed", surface: "local-notes", title: "What changed", copy: "A short change story instead of a long scroll of every evidence row." },
                     { id: "review-later", label: "Review later", surface: "reminders", title: "Review later", copy: "Park useful but non-urgent items so the app does not keep shouting." },
                     { id: "focus", label: "Focus mode", surface: "budget", title: "Focus mode", copy: "Only today's pulse, one next action, and the evidence link." }
@@ -711,7 +802,7 @@
             }
         ];
 
-        const topSections = ["overview", "money-flow", "planning", "tools", "evidence", "chat", "reports", "admin"];
+        const topSections = ["overview", "money-flow", "planning", "tools", "evidence", "chat", "reports"];
 
         const tabContent = {
             accounts: {intro: "Balances from the local database.", rows: [["Accounts", "Stored", "Source labels identify imported, manual, or labelled sample balances."]], actions: ["openRows", "createReceipt", "createReport"], visuals: []},
@@ -1247,24 +1338,58 @@
         const allTabs = () => sections.flatMap((section) => section.tabs.map((tab) => ({ ...tab, section: section.id })));
 
         function renderNav() {
-            if (!calmShowAll) {
-                const tabs = allTabs();
-                const primary = calmPrimary.map((id) => tabs.find((tab) => tab.id === id)).filter(Boolean);
-                document.getElementById("leftNav").innerHTML = `
-                    <div class="meta">Start here</div>
+            const customerGroups = [
+                { id: "start", label: "Start", question: "What do I do first?", tabs: [
+                    { section: "overview", id: "today", label: "Today" },
+                    { section: "tools", id: "import", label: "Import" },
+                    { section: "overview", id: "focus", label: "Focus mode" }
+                ]},
+                { id: "money", label: "My money", question: "Where did the money go?", tabs: [
+                    { section: "money-flow", id: "accounts", label: "Accounts" },
+                    { section: "money-flow", id: "transactions", label: "Transactions" },
+                    { section: "money-flow", id: "bills", label: "Bills" },
+                    { section: "money-flow", id: "subscriptions", label: "Subscriptions" }
+                ]},
+                { id: "plan", label: "Plan", question: "What happens next?", tabs: [
+                    { section: "planning", id: "budget", label: "Budget vs actual" },
+                    { section: "planning", id: "goals", label: "Goals" },
+                    { section: "planning", id: "safe-to-spend", label: "Safe-to-spend" },
+                    { section: "planning", id: "forecast", label: "Forecast" }
+                ]},
+                { id: "household", label: "Household extras", question: "Tax, super, and cover", tabs: [
+                    { section: "planning", id: "net-worth", label: "Net worth" },
+                    { section: "planning", id: "investments", label: "Investments" },
+                    { section: "planning", id: "cgt", label: "CGT" },
+                    { section: "planning", id: "super", label: "Super and HECS" },
+                    { section: "planning", id: "tax-estimate", label: "Tax estimate" },
+                    { section: "planning", id: "insurance", label: "Insurance" }
+                ]},
+                { id: "ask", label: "Ask and reports", question: "Can I just ask?", tabs: [
+                    { section: "chat", id: "ask-money", label: "Ask my money" },
+                    { section: "reports", id: "monthly-story", label: "Monthly money story" },
+                    { section: "reports", id: "custom-report", label: "Custom report" }
+                ]}
+            ];
+            const shown = new Set(customerGroups.flatMap((group) => group.tabs.map((tab) => tab.id)));
+            document.getElementById("leftNav").innerHTML = customerGroups.map((group) => `
+                <details ${group.tabs.some((tab) => tab.id === state.tab) || group.id === "start" ? "open" : ""}>
+                    <summary>${escapeHtml(group.label)}</summary>
+                    <div class="meta">${escapeHtml(group.question)}</div>
                     <div class="nav-items">
-                        ${primary.map((tab) => `
+                        ${group.tabs.map((tab) => `
                             <button class="nav-button ${state.tab === tab.id ? "active" : ""}" data-section="${tab.section}" data-tab="${tab.id}">
                                 ${escapeHtml(tab.label)}
                             </button>
                         `).join("")}
                     </div>
-                    <details id="calmMore">
-                        <summary>More screens</summary>
-                        ${sections.map((section) => {
-                            const rest = section.tabs.filter((tab) => !calmPrimary.includes(tab.id));
-                            if (!rest.length) return "";
-                            return `<details class="calm-group" ${rest.some((tab) => tab.id === state.tab) ? "open" : ""}>
+                </details>
+            `).join("") + `
+                <details id="calmMore" ${!shown.has(state.tab) ? "open" : ""}>
+                    <summary>More screens</summary>
+                    ${sections.map((section) => {
+                        const rest = section.tabs.filter((tab) => !shown.has(tab.id));
+                        if (!rest.length) return "";
+                        return `<details class="calm-group" ${rest.some((tab) => tab.id === state.tab) ? "open" : ""}>
                             <summary>${escapeHtml(section.label)}</summary>
                             <div class="nav-items">
                                 ${rest.map((tab) => `
@@ -1274,31 +1399,9 @@
                                 `).join("")}
                             </div>
                         </details>`;
-                        }).join("")}
-                    </details>
-                    <p class="meta"><button type="button" class="nav-button" id="calmToggle">Show every screen</button></p>`;
-                const more = document.getElementById("calmMore");
-                if (!calmPrimary.includes(state.tab)) more.open = true;
-                document.getElementById("calmToggle").addEventListener("click", () => { calmShowAll = true; renderNav(); });
-                document.querySelectorAll(".nav-button[data-tab]").forEach((button) => {
-                    button.addEventListener("click", () => selectTab(button.dataset.section, button.dataset.tab));
-                });
-                return;
-            }
-            document.getElementById("leftNav").innerHTML = sections.map((section) => `
-                <details ${section.id === state.section ? "open" : ""}>
-                    <summary>${escapeHtml(section.label)}</summary>
-                    <div class="meta">${escapeHtml(section.question)}</div>
-                    <div class="nav-items">
-                        ${section.tabs.map((tab) => `
-                            <button class="nav-button ${state.tab === tab.id ? "active" : ""}" data-section="${section.id}" data-tab="${tab.id}">
-                                ${escapeHtml(tab.label)}
-                            </button>
-                        `).join("")}
-                    </div>
-                </details>
-            `).join("");
-            document.querySelectorAll(".nav-button").forEach((button) => {
+                    }).join("")}
+                </details>`;
+            document.querySelectorAll(".nav-button[data-tab]").forEach((button) => {
                 button.addEventListener("click", () => selectTab(button.dataset.section, button.dataset.tab));
             });
         }
@@ -1331,12 +1434,14 @@
         function formatLocalDate() {
             const now = new Date();
             const sydney = { timeZone: "Australia/Sydney" };
-            const day = new Intl.DateTimeFormat("en-AU", { ...sydney, day: "2-digit" }).format(now);
-            const month = new Intl.DateTimeFormat("en-AU", { ...sydney, month: "short" }).format(now).slice(0, 3);
+            const parts = new Intl.DateTimeFormat("en-AU", { ...sydney, day: "2-digit", month: "2-digit", year: "2-digit" }).formatToParts(now);
+            const pick = (type) => (parts.find((part) => part.type === type) || {}).value || "";
             const tz = new Intl.DateTimeFormat("en-AU", { ...sydney, timeZoneName: "short" }).formatToParts(now).find((part) => part.type === "timeZoneName");
-            document.getElementById("datePart").textContent = `${day} ${month}`;
+            document.getElementById("placePart").textContent = "Sydney";
+            document.getElementById("datePart").textContent = `${pick("day")}${pick("month")}${pick("year")}`;
             document.getElementById("dayPart").textContent = new Intl.DateTimeFormat("en-AU", { ...sydney, weekday: "long" }).format(now);
             document.getElementById("timePart").textContent = new Intl.DateTimeFormat("en-AU", { ...sydney, hour: "2-digit", minute: "2-digit" }).format(now) + " Sydney time (" + ((tz && tz.value) || "AEST/AEDT") + ")";
+            document.getElementById("weatherPart").textContent = "Weather: not available — no live feed on this computer";
         }
 
         async function requestJson(path, options) {
@@ -1358,11 +1463,7 @@
             state.cockpit = cockpit;
             state.actions = actions;
             var dc0 = cockpit.persistence && cockpit.persistence.demo_data ? cockpit.persistence.demo_data.classification : null;
-            document.getElementById("weatherPart").textContent = !cockpit.claim.database_ready
-                ? "Status: database unavailable"
-                : (dc0 === "mixed" ? "Status: local database connected - your imported data plus labelled sample rows"
-                  : (dc0 === "demo_only" ? "Status: local demo database connected"
-                  : "Status: local database connected"));
+            document.getElementById("weatherPart").textContent = "Weather: not available — no live feed on this computer";
             const wisdom = nextPrompt(cockpit);
             document.getElementById("promptSource").textContent = wisdom.source;
             document.getElementById("moneyPrompt").textContent = wisdom.text;
@@ -1378,7 +1479,7 @@
             const wisdom = financeWisdom[index];
             return {
                 source: wisdom.source,
-                text: `${wisdom.text} Today: ${reminders} review reminders (in-product, never sent), ${evidence} evidence chunks, and only one opened tool at a time.`
+                text: wisdom.text
             };
         }
 
@@ -1420,6 +1521,13 @@
             const tab = currentTab();
             document.getElementById("breadcrumb").textContent = section.label;
             document.getElementById("screenTitle").textContent = tab.title;
+            const tip = document.createElement("button");
+            tip.type = "button";
+            tip.id = "pageTip";
+            tip.className = "tip";
+            tip.setAttribute("aria-label", "What is this page for?");
+            tip.dataset.tip = "This page shows one money job. Read the plain sentence under the title, then take the next step. You can ignore the rest until you need it.";
+            document.getElementById("screenTitle").appendChild(tip);
             document.getElementById("screenCopy").textContent = tab.copy;
             var dcls = state.cockpit?.persistence?.demo_data?.classification;
             document.getElementById("modePill").textContent = !state.cockpit?.claim.database_ready ? "Database unavailable" : (dcls === "mixed" ? "Local records (import + sample)" : (dcls === "demo_only" ? "Synthetic demo - local records" : "Local records"));
@@ -1434,11 +1542,14 @@
                 ["Evidence chunks", counts.finance_document_evidence, "evidence", "evidence-search"],
                 ["Reports", counts.report_exports, "reports", "monthly-story"]
             ];
-            document.getElementById("metricGrid").innerHTML = metrics.map(([label, value, section, tab]) => `
+            const anyCount = metrics.some((row) => Number(row[1] || 0) > 0);
+            document.getElementById("metricGrid").innerHTML = anyCount
+                ? metrics.map(([label, value, section, tab]) => `
                 <button class="metric" data-metric-section="${section}" data-metric-tab="${tab}">
                     <strong>${Number(value || 0).toLocaleString()}</strong><span>${escapeHtml(label)}</span>
                 </button>
-            `).join("");
+            `).join("")
+                : `<p class="plain-help">No reminders, scenarios, evidence or reports yet. That is normal. <button type="button" class="tip" data-tip="These counts stay quiet until you create a reminder, scenario, evidence note or report. The app does not invent numbers." aria-label="What do these counts mean?">?</button></p>`;
             document.querySelectorAll("[data-metric-section]").forEach((button) => {
                 button.addEventListener("click", async () => {
                     await selectTab(button.dataset.metricSection, button.dataset.metricTab);
@@ -1450,9 +1561,9 @@
         function renderWork() {
             const content = currentContent();
             document.getElementById("activeTabLabel").textContent = currentTab().label;
-            document.getElementById("workTitle").textContent = currentTab().title;
+            document.getElementById("workTitle").textContent = "What to do next";
             const implemented = Object.keys(tabContent).concat(["today","accounts","transactions","bills","subscriptions","goals","debt","reminders","scenarios","evidence-search","uploads","monthly-story","ai-routing","ask-money","import","forecast","safe-to-spend","fees","merchants","refunds","budget","net-worth","investments","cgt","super","tax-estimate","insurance","calculators","vault","changed","review-later","focus","run-rate","sinking-funds","cancellation","renewals","disputes","money-memory","rules","receipt-matcher","evidence-gaps","tax-pack","nas-sources","explain-this","build-scenario","find-evidence","forecast-report","subscription-report","renewals-report","evidence-report","refunds-report","spending-change-report","data-quality-report","readiness","privacy","data-sources","delivery-matrix","custom-report"]);
-            document.getElementById("workIntro").textContent = content.intro;
+            document.getElementById("workIntro").textContent = "Read the plain note, then take one next step.";
             if (window.CKPFRound1) {
                 window.CKPFRound1.renderTab(state.tab);
                 document.getElementById("workList").innerHTML = "";
@@ -1671,31 +1782,18 @@
 
         function renderHelper() {
             const content = currentContent();
-            document.getElementById("helperTitle").textContent = currentTab().title;
-            document.getElementById("helperSummary").textContent = `${currentSection().question} ${content.intro}`;
-            document.getElementById("helperButtons").innerHTML = Object.entries(helperText).map(([key, item]) => `
-                <button class="helper-chip ${state.helperKey === key ? "active" : ""}" data-helper="${key}">${escapeHtml(item.label)}</button>
-            `).join("");
-            document.querySelectorAll("[data-helper]").forEach((button) => {
-                button.addEventListener("click", () => {
-                    state.helperKey = button.dataset.helper;
-                    renderHelper();
-                });
-            });
-            document.getElementById("helperBody").textContent = helperText[state.helperKey].default;
-            const firstRow = content.rows[0] || ["Selected item", "Context", "Open a row to see detail."];
+            document.getElementById("helperTitle").textContent = "How to use this page";
+            document.getElementById("helperSummary").textContent = `This page is for: ${currentSection().question}`;
+            document.getElementById("helperButtons").innerHTML = "";
+            document.getElementById("helperBody").textContent = "Look at the middle, then take one next step. If a word is unclear, use the ? beside the title.";
             document.getElementById("helperDetails").innerHTML = `
                 <details>
-                    <summary>Selected thing</summary>
-                    <p class="muted">${escapeHtml(firstRow[0])}: ${escapeHtml(firstRow[2])}</p>
-                </details>
-                <details>
-                    <summary>Why shown here</summary>
-                    <p class="muted">It reduces memory burden, cost/risk confusion, or evidence uncertainty for this exact tab.</p>
-                </details>
-                <details>
                     <summary>Safe boundary</summary>
-                    <p class="muted">The app can create activity records, search evidence, route approved AI tasks, and prepare reports. It cannot silently cancel, pay, connect banks, send externally, or give regulated advice.</p>
+                    <p class="muted">The app does not pay, cancel, connect to a bank, or send your figures. It is not advice.</p>
+                </details>
+                <details>
+                    <summary>Need a person?</summary>
+                    <p class="muted">Use Contact. Notes stay on this computer. You can also email advisory@almostmagic.net.au yourself.</p>
                 </details>
             `;
         }
@@ -1860,8 +1958,8 @@
         new MutationObserver(() => normaliseVisibleCopy()).observe(document.body, { childList: true, subtree: true, characterData: true });
 
         load().catch((error) => {
-            document.getElementById("weatherPart").textContent = "Weather/status: runtime error";
-            document.getElementById("actionOutput").textContent = `Runtime load failed: ${error}`;
+            document.getElementById("weatherPart").textContent = "Weather: not available — no live feed on this computer";
+            document.getElementById("actionOutput").textContent = "The app could not load your local records. Open Import and try again, or restart the app.";
             normaliseVisibleCopy();
         });
     </script>
@@ -1929,7 +2027,7 @@
   }
 
   var wrap=document.createElement("div"); wrap.id="ck-privacy-wrap";
-  wrap.style.cssText="position:fixed;bottom:16px;right:16px;z-index:99999;font:13px sans-serif;text-align:right";
+  wrap.style.cssText="position:fixed;bottom:16px;right:16px;z-index:99999;font:13px sans-serif;text-align:right;max-width:calc(100vw - 24px)";
   var panel=document.createElement("div"); panel.id="ck-privacy-panel";
   panel.style.cssText="display:none;margin-bottom:8px;padding:10px 12px;background:#1a1a1a;color:#eee;border:1px solid #666;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.5);min-width:210px;text-align:left";
   panel.innerHTML='<div style="margin-bottom:6px;opacity:.7">Privacy</div>'
@@ -2392,5 +2490,6 @@
 })();
 </script>
 <script src="static/round1.js"></script>
+<script src="static/loop3.js"></script>
 </body>
 </html>

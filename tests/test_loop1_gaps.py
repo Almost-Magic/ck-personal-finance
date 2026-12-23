@@ -110,7 +110,11 @@ def test_custom_reports_and_clock_routes(client):
     assert fields.status_code == 200
     clock = client.get("/api/personal-finance/clock")
     assert clock.status_code == 200
-    assert clock.json()["timezone"] == "Australia/Sydney"
+    body = clock.json()
+    assert body["timezone"] == "Australia/Sydney"
+    assert body["location"] == "Sydney"
+    assert len(body["date_ddmmyy"]) == 6
+    assert "no live feed" in body["weather"]
 
 
 def test_ui_copy_is_honest_and_sydney_labelled():

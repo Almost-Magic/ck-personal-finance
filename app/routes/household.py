@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from app.clock import sydney_clock
 from app.services import calculators, household, sms_drafts, vault
+from app.services.feedback import save_feedback
 from app.services.privacy_data import delete_everything, export_everything
 from app.services.statement_import import last_import_change, list_import_history
 
@@ -108,6 +109,20 @@ class NoteIn(BaseModel):
 @router.get("/clock")
 def clock():
     return sydney_clock()
+
+
+class FeedbackIn(BaseModel):
+    kind: str = "feedback"
+    message: str = ""
+    contact: str = ""
+
+
+@router.post("/feedback")
+def feedback(body: FeedbackIn):
+    try:
+        return save_feedback(body.kind, body.message, body.contact)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/import/history")

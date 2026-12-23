@@ -40,6 +40,17 @@ Nothing in this folder was deployed, emailed, or published.
 | `walkthrough-script.md` | Partner walkthrough script |
 | `partner-walkthrough.mp4` | Rendered walkthrough video |
 
+### Social clips — `social-clips/`
+
+| File | What it is |
+|---|---|
+| `social-clips/README.md` | Clip manifest for LinkedIn, reposts, and YouTube Shorts |
+| `social-clips/01-unread-statement/` | Script, captions, and MP4: unread bank statement |
+| `social-clips/02-statement-disagreement/` | Script, captions, and MP4: statement versus ledger |
+| `social-clips/03-forgotten-subscription/` | Script, captions, and MP4: forgotten recurring charge |
+| `social-clips/04-cgt-estimate/` | Script, captions, and MP4: CGT estimate, not a guess |
+| `social-clips/05-local-privacy/` | Script, captions, and MP4: local records, no bank feed |
+
 ### This folder
 
 | File | What it is |
@@ -52,6 +63,7 @@ Nothing in this folder was deployed, emailed, or published.
 2. Give sales the `sales-training/` folder.
 3. Give household users the `user-training/` folder.
 4. Give partners the `partner-enablement/` folder.
+5. Use `social-clips/` for LinkedIn AlmostMagicApps Showcase posts, Mani's reposts, and YouTube Shorts. Do not post from this pack unless Mani asks.
 
 Walkthrough videos use screenshots from a local demonstration import. Those figures are labelled as a demonstration, not as a customer's real money.
 

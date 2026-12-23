@@ -374,7 +374,7 @@
       show(`<h3>Focus mode</h3><p class="muted">One thing at a time.</p>${insight}${next}`);
       return;
     }
-    show(`<h3>Today</h3>${insight}${next}<p class="muted">${safe}</p>
+    show(`${insight}${next}<p class="muted">${safe}</p>
       <details><summary>See the detail</summary>
         <h4>Budget vs actual</h4>${pretty(data.budget)}
         <h4>Goals</h4>${pretty(data.goals)}
@@ -388,6 +388,31 @@
 
   async function renderModule(name, tab) {
     const data = await getJson("/api/personal-finance/modules/" + name);
+    if (tab === "explain-this") {
+      const safe = data.safe_to_spend_empty || (data.safe_to_spend ? ("Safe to spend is about " + money(data.safe_to_spend.safe_total) + ".") : "");
+      const prompt = (data.focus && data.focus.prompt) || data.honesty || "Import a bank file to see this page.";
+      show(`<h3>Explain this</h3>
+        <p>In plain words: this page tells you what the app can see from the bank files you imported.</p>
+        <p>${prompt}</p>
+        <p>${safe}</p>
+        <p>If a number looks odd, open Transactions and check the matching row. The app does not move money.</p>`);
+      return;
+    }
+    if (tab === "privacy") {
+      show(`<h3>Privacy</h3>
+        <p>In plain words: your records stay on this computer.</p>
+        <p>Use Export everything if you want a backup zip. Use Delete all local records only if you mean it. Type DELETE to confirm.</p>
+        <p>The app does not connect to your bank and does not send your figures to AMTL.</p>`);
+      return;
+    }
+    if (tab === "readiness") {
+      const count = data.transaction_count ?? data.transactions ?? 0;
+      show(`<h3>Readiness</h3>
+        <p>In plain words: this page checks whether the app can see your local records.</p>
+        <p>${count ? "Imported rows are on this computer." : "No imported rows yet. Open Import and choose a bank file."}</p>
+        <p>Quality checks run on imported rows only. The app does not invent missing money.</p>`);
+      return;
+    }
     show(`<h3>${tab}</h3>${pretty(data)}`);
   }
 

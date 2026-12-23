@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:07,000
+Sometimes the statement and your notes do not agree.
+
+2
+00:00:07,000 --> 00:00:14,000
+A shop amount has changed. Or a line from last time is missing.
+
+3
+00:00:14,000 --> 00:00:22,000
+CK Personal Finance compares the new file with the ledger on this computer.
+
+4
+00:00:22,000 --> 00:00:30,000
+It shows new rows, rows already present, changed amounts, and missing lines.
+
+5
+00:00:30,000 --> 00:00:37,000
+You can ask what changed since the last import.
+
+6
+00:00:37,000 --> 00:00:44,000
+Check the disagreement before you trust the total. The file stays here.
