@@ -56,17 +56,23 @@ def _profile_id(conn: sqlite3.Connection) -> int:
 
 def fields_catalog() -> dict[str, Any]:
     """What the picker may offer - the whole public contract of this module."""
+    from app.services.statement_import import init_import_store
+
+    init_import_store()
     conn = _conn()
     try:
-        categories = [r["c"] for r in conn.execute(
-            "SELECT DISTINCT t.category AS c FROM personal_transactions t"
-            " JOIN personal_account_groups g ON g.id = t.account_group_id AND COALESCE(g.demo_hidden,0)=0"
-            " ORDER BY c").fetchall()]
-        accounts = [r["a"] for r in conn.execute(
-            "SELECT DISTINCT g.name AS a FROM personal_account_groups g"
-            " JOIN personal_transactions t ON t.account_group_id = g.id"
-            " WHERE COALESCE(g.demo_hidden,0)=0 ORDER BY a").fetchall()]
-        bounds = conn.execute("SELECT MIN(tx_date) AS lo, MAX(tx_date) AS hi FROM personal_transactions").fetchone()
+        try:
+            categories = [r["c"] for r in conn.execute(
+                "SELECT DISTINCT t.category AS c FROM personal_transactions t"
+                " JOIN personal_account_groups g ON g.id = t.account_group_id AND COALESCE(g.demo_hidden,0)=0"
+                " ORDER BY c").fetchall()]
+            accounts = [r["a"] for r in conn.execute(
+                "SELECT DISTINCT g.name AS a FROM personal_account_groups g"
+                " JOIN personal_transactions t ON t.account_group_id = g.id"
+                " WHERE COALESCE(g.demo_hidden,0)=0 ORDER BY a").fetchall()]
+            bounds = conn.execute("SELECT MIN(tx_date) AS lo, MAX(tx_date) AS hi FROM personal_transactions").fetchone()
+        except sqlite3.OperationalError:
+            categories, accounts, bounds = [], [], {"lo": None, "hi": None}
     finally:
         conn.close()
     return {
@@ -80,7 +86,9 @@ def fields_catalog() -> dict[str, Any]:
             "direction": ["all", "debit", "credit"],
             "search": "text in description (optional)",
         },
-        "data_range": {"from": bounds["lo"], "to": bounds["hi"]},
+        "data_range": {"from": bounds["lo"] if bounds else None, "to": bounds["hi"] if bounds else None},
+        "empty": not categories and not accounts,
+        "honesty": "Import a statement to build a custom report." if not categories and not accounts else "Custom reports use imported rows only.",
         "boundary": "Drag-and-drop layouts are not in this version; the picker table comes first. "
                     "Every total can be opened to its exact transactions.",
     }

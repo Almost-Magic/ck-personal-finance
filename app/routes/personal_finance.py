@@ -237,7 +237,7 @@ def actions():
             "source_system_write",
             "public_release_or_deploy",
         ],
-        "next_best_slice": "Start with the exact stored rows, then create a review receipt or download a report.",
+        "next_best_slice": "If nothing is imported yet, open Import. Otherwise look at Today, then take one next step.",
     }
 
 
@@ -474,6 +474,8 @@ from app.services.statement_import import (
     list_transactions,
     undo_last_import,
     update_category,
+    list_import_history,
+    last_import_change,
 )
 
 

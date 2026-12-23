@@ -1,0 +1,23 @@
+1
+00:00:00,000 --> 00:00:06,000
+A charge keeps leaving the account.
+
+2
+00:00:06,000 --> 00:00:12,000
+You forgot that subscription was still running.
+
+3
+00:00:12,000 --> 00:00:18,000
+Import the statement into CK Personal Finance.
+
+4
+00:00:18,000 --> 00:00:26,000
+Subscriptions lists the recurring charges it can see in those rows.
+
+5
+00:00:26,000 --> 00:00:33,000
+You see the merchant, the amount, and when it was last seen.
+
+6
+00:00:33,000 --> 00:00:40,000
+Then you decide whether to keep it. Seeing the charge is the money step.

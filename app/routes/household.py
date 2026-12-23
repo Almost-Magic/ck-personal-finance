@@ -7,7 +7,11 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+from app.clock import sydney_clock
 from app.services import calculators, household, sms_drafts, vault
+from app.services.feedback import save_feedback
+from app.services.privacy_data import delete_everything, export_everything
+from app.services.statement_import import last_import_change, list_import_history
 
 router = APIRouter(prefix="/personal-finance", tags=["household"])
 
@@ -102,6 +106,59 @@ class NoteIn(BaseModel):
     transaction_id: int | None = None
 
 
+@router.get("/clock")
+def clock():
+    return sydney_clock()
+
+
+class FeedbackIn(BaseModel):
+    kind: str = "feedback"
+    message: str = ""
+    contact: str = ""
+
+
+@router.post("/feedback")
+def feedback(body: FeedbackIn):
+    try:
+        return save_feedback(body.kind, body.message, body.contact)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/import/history")
+def import_history():
+    return list_import_history()
+
+
+@router.get("/import/last-change")
+def import_last_change():
+    return last_import_change()
+
+
+@router.get("/export-all")
+def export_all():
+    from fastapi.responses import Response
+
+    payload, filename = export_everything()
+    return Response(
+        content=payload,
+        media_type="application/zip",
+        headers={"Content-Disposition": f"attachment; filename={filename}"},
+    )
+
+
+class DeleteAllIn(BaseModel):
+    confirm: str = ""
+
+
+@router.post("/delete-all")
+def delete_all(body: DeleteAllIn):
+    try:
+        return delete_everything(body.confirm)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @router.get("/budget")
 def get_budget(month: str | None = None):
     household.init_household()
@@ -145,6 +202,17 @@ def cgt_wizard(body: CgtIn):
         return household.cgt_wizard(body.asset_name, body.quantity, body.proceeds, body.disposed_on, body.specific_ids)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+class LossIn(BaseModel):
+    tax_year: str
+    amount: float
+    note: str = ""
+
+
+@router.post("/cgt/losses")
+def cgt_losses(body: LossIn):
+    return household.add_capital_loss(body.tax_year, body.amount, body.note)
 
 
 @router.post("/cgt/dispose")

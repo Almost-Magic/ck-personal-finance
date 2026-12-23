@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
+
+from app.clock import sydney_stamp, sydney_today
 from typing import Any
 
 from app.config import DATA_DIR
@@ -126,7 +128,7 @@ SUPER_DISCLAIMER = "Superannuation projections are estimates only. Actual outcom
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return sydney_stamp()
 
 
 def _conn() -> sqlite3.Connection:
@@ -210,10 +212,10 @@ def set_budget_line(category: str, monthly_amount: float) -> dict[str, Any]:
 
 
 def budget_vs_actual(month: str | None = None) -> dict[str, Any]:
-    month = month or date.today().strftime("%Y-%m")
+    month = month or sydney_today().strftime("%Y-%m")
     actual = spending_by_category(month)
     lines = _rows("SELECT category, monthly_amount FROM budget_lines ORDER BY category")
-    today = date.today()
+    today = sydney_today()
     days_in_month = (date(today.year + (today.month == 12), 1 if today.month == 12 else today.month + 1, 1) - timedelta(days=1)).day
     day = today.day if today.strftime("%Y-%m") == month else days_in_month
     remaining_days = max(0, days_in_month - day)
@@ -249,8 +251,12 @@ def budget_vs_actual(month: str | None = None) -> dict[str, Any]:
         "empty": not lines and not actual,
         "honesty": (
             "Import a statement and set a budget to see variance."
-            if not actual and not lines
-            else ("Budget lines are set. Import a statement to compare them with actual spending." if not actual else "Variance uses imported spending for this month.")
+            if not actual and not lines and not _transactions()
+            else (
+                "Imported rows exist, but none fall in this Sydney month yet. Variance will appear when this month has spending."
+                if not actual
+                else "Variance uses imported spending for this month."
+            )
         ),
     }
 
@@ -264,7 +270,7 @@ def goals_progress() -> dict[str, Any]:
         goals = []
     finally:
         conn.close()
-    today = date.today()
+    today = sydney_today()
     out = []
     for goal in goals:
         target = float(goal.get("target_amount") or 0)
@@ -447,6 +453,7 @@ def cgt_wizard(asset_name: str, quantity: float, proceeds: float, disposed_on: s
     best = min(methods, key=lambda m: m["net_taxable_gain"] if m["capital_gain"] > 0 else m["capital_gain"])
     losses = _rows("SELECT * FROM capital_losses ORDER BY id")
     carried = sum(float(r["amount"]) for r in losses)
+    after_losses = max(0.0, float(best["net_taxable_gain"]) - carried) if best["capital_gain"] > 0 else best["net_taxable_gain"]
     return {
         "asset_name": asset_name,
         "quantity": quantity,
@@ -455,6 +462,12 @@ def cgt_wizard(asset_name: str, quantity: float, proceeds: float, disposed_on: s
         "methods": methods,
         "optimiser": {"lowest_taxable_method": best["method"], "net_taxable_gain": best["net_taxable_gain"]},
         "carried_forward_losses": carried,
+        "net_taxable_gain_after_losses": round(after_losses, 2),
+        "loss_note": (
+            f"You have ${carried:,.2f} in carried-forward capital losses. After applying these, the net taxable capital gain is ${after_losses:,.2f}."
+            if carried
+            else "No carried-forward capital losses are recorded."
+        ),
         "disclaimer": CGT_DISCLAIMER,
     }
 
@@ -625,7 +638,7 @@ def add_policy(payload: dict[str, Any]) -> dict[str, Any]:
 
 def insurance_tracker() -> dict[str, Any]:
     policies = _rows("SELECT * FROM insurance_policies ORDER BY renewal_date, id")
-    today = date.today()
+    today = sydney_today()
     alerts = []
     kinds = {p["kind"] for p in policies}
     for policy in policies:
@@ -726,7 +739,7 @@ def snapshot_net_worth() -> dict[str, Any]:
         with conn:
             conn.execute(
                 "INSERT INTO net_worth_snapshots(taken_on, assets, liabilities, net_worth, detail_json, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (date.today().isoformat(), current["assets"], current["liabilities"], current["net_worth"], json.dumps(current, default=str), _now()),
+                (sydney_today().isoformat(), current["assets"], current["liabilities"], current["net_worth"], json.dumps(current, default=str), _now()),
             )
     finally:
         conn.close()
@@ -857,10 +870,10 @@ def evidence_gaps() -> dict[str, Any]:
 
 
 def monthly_run_rate() -> dict[str, Any]:
-    month = date.today().strftime("%Y-%m")
+    month = sydney_today().strftime("%Y-%m")
     actual = spending_by_category(month)
     total = sum(actual.values())
-    day = date.today().day
+    day = sydney_today().day
     pace = (total / max(1, day)) * 30
     return {
         "month": month,
@@ -873,7 +886,7 @@ def monthly_run_rate() -> dict[str, Any]:
 
 
 def what_changed() -> dict[str, Any]:
-    today = date.today()
+    today = sydney_today()
     this_month = today.strftime("%Y-%m")
     prev = (today.replace(day=1) - timedelta(days=1)).strftime("%Y-%m")
     now = spending_by_category(this_month)
@@ -970,11 +983,31 @@ def local_ask(prompt: str) -> dict[str, Any]:
     if not text:
         raise ValueError("Ask a question first.")
     if "changed" in text and "import" in text:
+        from app.services.statement_import import last_import_change
+        change = last_import_change()
+        line_bits = []
+        for row in change.get("lines") or []:
+            line_bits.append(
+                f"{row.get('kind')}: {row.get('date')} {row.get('description')} "
+                f"statement {row.get('statement_amount')} / ledger {row.get('ledger_amount')} "
+                f"({row.get('category_reason') or 'no category reason'})"
+            )
+        answer = change["answer"] + ((" Lines: " + "; ".join(line_bits)) if line_bits else "")
+        return {
+            "text": answer,
+            "model": "local-records",
+            "provider": "local-records",
+            "provider_called": False,
+            "external_calls": False,
+            "rows_used": len(change.get("lines") or []),
+            "lines": change.get("lines") or [],
+        }
+    elif "changed" in text:
         changed = what_changed()
         lines = [f"{row['category']}: {row['change']:+.2f}" for row in changed["rows"][:8]]
         answer = "What changed since last month, from imported rows: " + ("; ".join(lines) if lines else "not enough history yet.")
     elif "spend" in text or "spent" in text:
-        month = date.today().strftime("%Y-%m")
+        month = sydney_today().strftime("%Y-%m")
         totals = spending_by_category(month)
         answer = "Spending this month from imported rows: " + (", ".join(f"{k} ${v:.2f}" for k, v in totals.items()) or "no imported spending yet.")
     elif "subscription" in text:
@@ -1002,14 +1035,21 @@ def local_ask(prompt: str) -> dict[str, Any]:
 def focus_prompt() -> dict[str, Any]:
     budget = budget_vs_actual()
     goals = goals_progress()
+    txs = _transactions()
     if budget["rows"]:
         worst = max(budget["rows"], key=lambda r: r["variance"])
         text = worst["forecast_note"]
+        next_action = "Open Budget vs actual."
     elif goals["goals"]:
         text = goals["goals"][0]["progress_wording"]
+        next_action = "Open Goals."
+    elif txs:
+        text = f"{len(txs)} imported rows are on this computer. Set a budget line to see this month's variance."
+        next_action = "Open Budget vs actual."
     else:
         text = "Import a statement to see the one thing worth doing next."
-    return {"prompt": text, "next_action": "Open Import, then Budget vs actual."}
+        next_action = "Open Import, then Budget vs actual."
+    return {"prompt": text, "next_action": next_action}
 
 
 def overview_today() -> dict[str, Any]:

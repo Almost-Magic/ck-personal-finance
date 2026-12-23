@@ -13,7 +13,9 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from app.clock import sydney_stamp
 from app.config import DATA_DIR
+from app.services.merchants_au import MERCHANTS, merchant_count
 
 DB_PATH = DATA_DIR / "personal-finance.sqlite3"
 PENDING_DIR = DATA_DIR / "pending-imports"
@@ -43,17 +45,48 @@ CREATE TABLE IF NOT EXISTS import_batches(
   created_at TEXT NOT NULL,
   undone_at TEXT
 );
+CREATE TABLE IF NOT EXISTS import_history(
+  id INTEGER PRIMARY KEY,
+  batch_id INTEGER,
+  account_group_id INTEGER,
+  original_filename TEXT NOT NULL,
+  bank_profile TEXT NOT NULL DEFAULT 'generic',
+  rows_new INTEGER NOT NULL DEFAULT 0,
+  rows_already_present INTEGER NOT NULL DEFAULT 0,
+  rows_changed INTEGER NOT NULL DEFAULT 0,
+  rows_missing INTEGER NOT NULL DEFAULT 0,
+  disagreement_json TEXT NOT NULL DEFAULT '{}',
+  created_at TEXT NOT NULL
+);
 """
 
 _DATE_FORMATS = ["%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d %b %Y", "%d %B %Y", "%d/%m/%y"]
 
 _HEADER_KEYS = {
-    "date": ["date", "transaction date", "posted date", "posting date", "effective date", "processed date"],
-    "description": ["description", "narrative", "text", "details", "transaction details", "transaction description", "payee", "merchant", "transaction", "particulars", "reference"],
-    "amount": ["amount", "transaction amount", "value", "amt", "amount (aud)", "amount aud", "amount ($)"],
-    "debit": ["debit", "debit amount", "withdrawal", "withdrawals", "money out", "paid out", "dr", "dr amount", "debit ($)"],
-    "credit": ["credit", "credit amount", "deposit", "deposits", "money in", "paid in", "cr", "cr amount", "credit ($)"],
-    "balance": ["balance", "running balance", "closing balance", "available balance", "balance ($)"],
+    "date": ["date", "transaction date", "posted date", "posting date", "effective date", "processed date", "trans date", "value date"],
+    "description": ["description", "narrative", "text", "details", "transaction details", "transaction description", "payee", "merchant", "transaction", "particulars", "reference", "transaction details/narrative"],
+    "amount": ["amount", "transaction amount", "value", "amt", "amount (aud)", "amount aud", "amount ($)", "signed amount"],
+    "debit": ["debit", "debit amount", "withdrawal", "withdrawals", "money out", "paid out", "dr", "dr amount", "debit ($)", "withdrawals ($)"],
+    "credit": ["credit", "credit amount", "deposit", "deposits", "money in", "paid in", "cr", "cr amount", "credit ($)", "deposits ($)"],
+    "balance": ["balance", "running balance", "closing balance", "available balance", "balance ($)", "account balance"],
+}
+
+# Bank-specific header aliases for the 14 statement sources named in the Product Bible.
+BANK_PROFILES = {
+    "CBA": {"filename": ("cba", "commbank", "commonwealth"), "headers": ("transaction date", "description", "debit", "credit")},
+    "ANZ": {"filename": ("anz",), "headers": ("date", "description", "amount")},
+    "Westpac": {"filename": ("westpac", "stgeorge", "banksa", "bank of melbourne"), "headers": ("date", "narrative", "debit amount", "credit amount")},
+    "NAB": {"filename": ("nab", "national australia"), "headers": ("date", "amount", "transaction details")},
+    "ING": {"filename": ("ing",), "headers": ("date", "description", "credit", "debit")},
+    "Macquarie": {"filename": ("macquarie",), "headers": ("transaction date", "details", "debit", "credit")},
+    "Bendigo": {"filename": ("bendigo",), "headers": ("date", "description", "debit", "credit")},
+    "Bank of Queensland": {"filename": ("boq", "bank of queensland", "bankofqueensland"), "headers": ("date", "description", "amount")},
+    "HSBC": {"filename": ("hsbc",), "headers": ("date", "description", "amount")},
+    "Citibank": {"filename": ("citi", "citibank"), "headers": ("date", "description", "amount")},
+    "Amex": {"filename": ("amex", "american express"), "headers": ("date", "description", "amount")},
+    "Visa": {"filename": ("visa",), "headers": ("date", "description", "amount")},
+    "Mastercard": {"filename": ("mastercard", "master card"), "headers": ("date", "description", "amount")},
+    "Credit card": {"filename": ("credit card", "creditcard"), "headers": ("date", "description", "amount")},
 }
 
 CATEGORIES = ["Income", "Groceries", "Dining", "Transport", "Fuel", "Utilities", "Rent", "Insurance", "Health", "Entertainment", "Shopping", "Fees & charges", "Transfer", "Cash", "Uncategorised"]
@@ -77,7 +110,7 @@ _CATEGORY_RULES = [
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return sydney_stamp()
 
 
 def _conn() -> sqlite3.Connection:
@@ -160,12 +193,48 @@ def _map_headers(header: list[str]) -> dict[str, int]:
     return found
 
 
-def suggest_category(description: str) -> str:
-    d = description.lower()
+def detect_bank_profile(filename: str, headers: list[str] | None = None) -> str:
+    blob = " ".join([(filename or "").lower(), " ".join(h.lower() for h in (headers or []))])
+    for name, profile in BANK_PROFILES.items():
+        if any(token in blob for token in profile["filename"]):
+            return name
+        if headers and all(any(token in h.lower() for h in headers) for token in profile["headers"][:2]):
+            return name
+    return "generic"
+
+
+def suggest_category_detail(description: str) -> dict[str, str]:
+    raw = description or ""
+    lowered = raw.lower()
+    compact = re.sub(r"[^a-z0-9]+", " ", lowered).strip()
+    # Longest merchant key first so "woolworths metro" wins over "woolworths".
+    for key in sorted(MERCHANTS, key=len, reverse=True):
+        if key and key in compact:
+            category, reason = MERCHANTS[key]
+            return {
+                "category": category,
+                "reason": reason,
+                "merchant_key": key,
+                "tier": "catalogue",
+            }
     for pattern, cat in _CATEGORY_RULES:
-        if re.search(pattern, d):
-            return cat
-    return "Uncategorised"
+        if re.search(pattern, lowered):
+            return {
+                "category": cat,
+                "reason": f"Matched the local rule '{pattern}' for {cat}.",
+                "merchant_key": "",
+                "tier": "rule",
+            }
+    return {
+        "category": "Uncategorised",
+        "reason": "No catalogue merchant or local rule matched this statement line.",
+        "merchant_key": "",
+        "tier": "unmatched",
+    }
+
+
+def suggest_category(description: str) -> str:
+    return suggest_category_detail(description)["category"]
 
 
 def _dedupe_hash(account_key: str, tx_date: str, amount: float, description: str) -> str:
@@ -390,6 +459,21 @@ def build_preview(data: bytes, filename: str, account_id: int | None, new_accoun
             for r in conn.execute("SELECT dedupe_hash FROM personal_transactions WHERE account_group_id = ?", (account["id"],)).fetchall():
                 existing.add(r["dedupe_hash"])
         seen: set[str] = set()
+        ledger_rows = []
+        if account.get("id"):
+            ledger_rows = [
+                dict(r)
+                for r in conn.execute(
+                    "SELECT id, tx_date, description, amount, category FROM personal_transactions WHERE account_group_id = ?",
+                    (account["id"],),
+                ).fetchall()
+            ]
+        ledger_by_key = {}
+        for item in ledger_rows:
+            key = (item["tx_date"], re.sub(r"\s+", " ", str(item["description"]).strip().lower()))
+            ledger_by_key.setdefault(key, []).append(item)
+        statement_keys = set()
+        changed_rows = []
         out_rows = []
         n_new = 0
         for i, row in enumerate(rows):
@@ -406,12 +490,79 @@ def build_preview(data: bytes, filename: str, account_id: int | None, new_accoun
                 h = _dedupe_hash(account_key, row["date"], row["amount"], row["description"] + f" (repeat {n})")
                 row["repeat_in_file"] = True
             seen.add(h)
-            if not dupe:
+            detail = suggest_category_detail(row["description"])
+            key = (row["date"], re.sub(r"\s+", " ", row["description"].strip().lower()))
+            statement_keys.add(key)
+            ledger_match = (ledger_by_key.get(key) or [None])[0]
+            amount_changed = bool(ledger_match) and abs(float(ledger_match["amount"]) - float(row["amount"])) > 0.001
+            if amount_changed:
+                changed_rows.append({
+                    "date": row["date"],
+                    "description": row["description"],
+                    "statement_amount": row["amount"],
+                    "ledger_amount": float(ledger_match["amount"]),
+                    "statement_source": filename,
+                    "ledger_source": "imported ledger",
+                    "category": detail["category"],
+                    "category_reason": detail["reason"],
+                })
+            if amount_changed:
+                dupe = False
+            elif not dupe:
                 n_new += 1
             out_rows.append({
                 "i": i, "date": row["date"], "description": row["description"], "amount": row["amount"],
-                "balance": row["balance"], "duplicate": dupe, "category": suggest_category(row["description"]), "hash": h,
+                "balance": row["balance"], "duplicate": dupe and not amount_changed, "category": detail["category"],
+                "category_reason": detail["reason"], "category_tier": detail["tier"], "hash": h,
+                "amount_changed": amount_changed,
+                "ledger_id": int(ledger_match["id"]) if ledger_match else None,
+                "ledger_amount": float(ledger_match["amount"]) if ledger_match else None,
             })
+        missing_rows = []
+        if ledger_rows and out_rows:
+            dates = [r["date"] for r in out_rows]
+            start, end = min(dates), max(dates)
+            for item in ledger_rows:
+                key = (item["tx_date"], re.sub(r"\s+", " ", str(item["description"]).strip().lower()))
+                if start <= item["tx_date"] <= end and key not in statement_keys:
+                    missing_rows.append({
+                        "date": item["tx_date"],
+                        "description": item["description"],
+                        "ledger_amount": float(item["amount"]),
+                        "ledger_source": "imported ledger",
+                        "statement_source": filename,
+                        "category": item["category"],
+                    })
+        bank_profile = detect_bank_profile(filename)
+        disagreement = {
+            "new": [
+                {
+                    "date": r["date"],
+                    "description": r["description"],
+                    "statement_amount": r["amount"],
+                    "statement_source": filename,
+                    "ledger_source": "not yet in ledger",
+                    "category": r["category"],
+                    "category_reason": r["category_reason"],
+                }
+                for r in out_rows if not r["duplicate"] and not r["amount_changed"]
+            ],
+            "already_present": [
+                {
+                    "date": r["date"],
+                    "description": r["description"],
+                    "statement_amount": r["amount"],
+                    "ledger_amount": r["amount"],
+                    "statement_source": filename,
+                    "ledger_source": "imported ledger",
+                    "category": r["category"],
+                    "category_reason": r["category_reason"],
+                }
+                for r in out_rows if r["duplicate"]
+            ],
+            "changed": changed_rows,
+            "missing": missing_rows,
+        }
         net = round(sum(r["amount"] for r in out_rows if not r["duplicate"]), 2)
         current = account.get("current_balance") or 0.0
         opening = 0.0
@@ -420,12 +571,19 @@ def build_preview(data: bytes, filename: str, account_id: int | None, new_accoun
             if with_balance:
                 opening = round(with_balance[0]["balance"] - with_balance[0]["amount"], 2)
         token = uuid4().hex
-        (PENDING_DIR / f"{token}.json").write_text(json.dumps({"filename": filename, "account": account, "rows": out_rows, "opening_balance": opening, "created_at": _now()}))
+        (PENDING_DIR / f"{token}.json").write_text(json.dumps({
+            "filename": filename, "account": account, "rows": out_rows, "opening_balance": opening,
+            "created_at": _now(), "bank_profile": bank_profile, "disagreement": disagreement,
+        }))
         return {
             "token": token, "filename": filename, "parse_info": info, "account": account,
             "rows_total": len(out_rows), "rows_new": n_new, "rows_duplicate": len(out_rows) - n_new,
+            "rows_changed": len(changed_rows), "rows_missing": len(missing_rows),
             "net_amount": net, "opening_balance": opening, "balance_after": round(current + opening + net, 2),
-            "rows": out_rows, "categories": CATEGORIES,
+            "rows": out_rows, "categories": CATEGORIES, "bank_profile": bank_profile,
+            "merchant_catalogue_size": merchant_count(),
+            "disagreement": disagreement,
+            "rule18": "Statement versus ledger, item by item. Both values and both sources are shown before anything lands.",
         }
     finally:
         conn.close()
@@ -466,6 +624,15 @@ def confirm_import(token: str, category_overrides: dict[int, str] | None = None)
                 cat = overrides.get(row["i"]) or overrides.get(str(row["i"])) or row["category"]
                 if cat not in CATEGORIES:
                     cat = "Uncategorised"
+                if row.get("amount_changed") and row.get("ledger_id"):
+                    previous = float(row.get("ledger_amount") or 0)
+                    conn.execute(
+                        "UPDATE personal_transactions SET amount = ?, category = ?, import_batch_id = ?, dedupe_hash = ? WHERE id = ?",
+                        (row["amount"], cat, batch_id, row["hash"], int(row["ledger_id"])),
+                    )
+                    committed += 1
+                    total = round(total + (float(row["amount"]) - previous), 2)
+                    continue
                 cur = conn.execute(
                     "INSERT OR IGNORE INTO personal_transactions(profile_id, account_group_id, tx_date, description, amount, category, source_ref, import_batch_id, dedupe_hash, created_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
                     (pid, account_id, row["date"], row["description"], row["amount"], cat, "statement_import", batch_id, row["hash"], _now()),
@@ -482,6 +649,24 @@ def confirm_import(token: str, category_overrides: dict[int, str] | None = None)
             # A real committed import relabels the first-run synthetic profile name.
             # Synthetic rows themselves are untouched and stay governed by demo/show|hide.
             conn.execute("UPDATE personal_profiles SET name = 'Local user' WHERE name = 'SAMPLE Household (synthetic)'")
+            disagreement = pending.get("disagreement") or {}
+            conn.execute(
+                """INSERT INTO import_history(batch_id, account_group_id, original_filename, bank_profile,
+                   rows_new, rows_already_present, rows_changed, rows_missing, disagreement_json, created_at)
+                   VALUES (?,?,?,?,?,?,?,?,?,?)""",
+                (
+                    batch_id,
+                    account_id,
+                    pending["filename"],
+                    pending.get("bank_profile") or "generic",
+                    int(disagreement and len(disagreement.get("new") or []) or committed),
+                    int(len(disagreement.get("already_present") or [])),
+                    int(len(disagreement.get("changed") or [])),
+                    int(len(disagreement.get("missing") or [])),
+                    json.dumps(disagreement),
+                    _now(),
+                ),
+            )
         path.unlink(missing_ok=True)
         bal = conn.execute("SELECT current_balance FROM personal_account_groups WHERE id = ?", (account_id,)).fetchone()["current_balance"]
         return {"batch_id": batch_id, "account_id": account_id, "rows_committed": committed, "amount_total": total, "new_balance": bal, "filename": pending["filename"]}
@@ -534,6 +719,71 @@ def list_transactions(account_id: int | None = None, limit: int = 100) -> dict[s
         return {"transactions": rows, "accounts": accounts, "categories": CATEGORIES}
     finally:
         conn.close()
+
+
+def list_import_history(limit: int = 20) -> dict[str, Any]:
+    init_import_store()
+    conn = _conn()
+    try:
+        rows = [
+            dict(r)
+            for r in conn.execute(
+                "SELECT * FROM import_history ORDER BY id DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+        ]
+        for row in rows:
+            try:
+                row["disagreement"] = json.loads(row.pop("disagreement_json") or "{}")
+            except json.JSONDecodeError:
+                row["disagreement"] = {}
+        return {"history": rows, "count": len(rows)}
+    finally:
+        conn.close()
+
+
+def last_import_change() -> dict[str, Any]:
+    history = list_import_history(1)["history"]
+    if not history:
+        return {
+            "present": False,
+            "answer": "No statement has been imported yet. Import a statement to see what changed.",
+            "lines": [],
+        }
+    latest = history[0]
+    disagreement = latest.get("disagreement") or {}
+    lines = []
+    for kind in ("new", "already_present", "changed", "missing"):
+        for item in disagreement.get(kind) or []:
+            lines.append({
+                "kind": kind,
+                "date": item.get("date"),
+                "description": item.get("description"),
+                "statement_amount": item.get("statement_amount"),
+                "ledger_amount": item.get("ledger_amount"),
+                "statement_source": item.get("statement_source") or latest.get("original_filename"),
+                "ledger_source": item.get("ledger_source"),
+                "category": item.get("category"),
+                "category_reason": item.get("category_reason"),
+            })
+    summary = (
+        f"Last import {latest.get('original_filename')} on {latest.get('created_at')}: "
+        f"{latest.get('rows_new')} new, {latest.get('rows_already_present')} already present, "
+        f"{latest.get('rows_changed')} amounts changed, {latest.get('rows_missing')} missing from the statement."
+    )
+    return {
+        "present": True,
+        "filename": latest.get("original_filename"),
+        "created_at": latest.get("created_at"),
+        "answer": summary,
+        "lines": lines,
+        "counts": {
+            "new": latest.get("rows_new"),
+            "already_present": latest.get("rows_already_present"),
+            "changed": latest.get("rows_changed"),
+            "missing": latest.get("rows_missing"),
+        },
+    }
 
 
 def delete_empty_account(account_id: int) -> dict[str, Any]:

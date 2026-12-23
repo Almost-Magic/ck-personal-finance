@@ -36,22 +36,47 @@
     panel().innerHTML = html;
   }
 
+  const plainLabels = {
+    ready: "Ready",
+    transaction_count: "Imported rows",
+    uncategorised: "Rows still without a category",
+    duplicates: "Possible duplicates",
+    cash_now: "Cash now",
+    buffer_target: "Buffer",
+    safe_to_spend: "Safe to spend",
+    safe_total: "Safe to spend",
+    today: "Date",
+    honesty: "How this figure is made",
+    status: "Status",
+    month: "Month",
+    rows: "Rows",
+    total: "Total",
+    note: "Note",
+    summary: "Summary"
+  };
+
   function pretty(value) {
     if (value == null) return "";
+    if (typeof value === "boolean") return value ? "Yes" : "No";
     if (typeof value !== "object") return String(value);
     if (Array.isArray(value)) {
-      if (!value.length) return "<p>Nothing to show yet.</p>";
+      if (!value.length) return "<p>Nothing to show yet. Import a bank file if you have not already.</p>";
       return "<ul>" + value.map((item) => "<li>" + pretty(item) + "</li>").join("") + "</ul>";
     }
-    return "<dl>" + Object.entries(value).map(([k, v]) => {
-      const shown = (typeof v === "number" && /amount|repayment|interest|paid|duty|balance|budget|actual|variance|worth|premium|gain|income|tax|fee|cost|price|saved/i.test(k))
+    const entries = Object.entries(value).filter(([k]) => !/^(id|ok|raw|debug|trace)$/i.test(k));
+    if (!entries.length) return "<p>Nothing to show yet. Import a bank file if you have not already.</p>";
+    return "<dl>" + entries.map(([k, v]) => {
+      const shown = (typeof v === "number" && /amount|repayment|interest|paid|duty|balance|budget|actual|variance|worth|premium|gain|income|tax|fee|cost|price|saved|cash|total/i.test(k))
         ? money(v) : pretty(v);
-      return "<dt>" + k.replaceAll("_", " ") + "</dt><dd>" + shown + "</dd>";
+      const label = plainLabels[k] || k.replaceAll("_", " ");
+      return "<dt>" + label + "</dt><dd>" + shown + "</dd>";
     }).join("") + "</dl>";
   }
 
   async function renderTab(tab) {
     window.__ckTab = tab;
+    const work = document.getElementById("workList");
+    if (work) work.innerHTML = "";
     try {
       if (tab === "budget") return renderBudget();
       if (tab === "goals") return renderGoals();
@@ -78,6 +103,21 @@
         "data-quality-report": "data-quality-report",
         "monthly-story": "monthly-story"
       };
+      if (tab === "custom-report") {
+        const fields = await getJson("/api/personal-finance/reports/custom/fields");
+        show(`<h3>Custom report</h3><p>${fields.honesty || "Pick a grouping, measures and filters."}</p>
+          <p>Open the Reports button at the bottom right to run the picker. Every total opens to its exact transactions. Nothing is sent.</p>
+          <p>Imported categories: ${(fields.filters && fields.filters.categories || []).join(", ") || "none yet"}.</p>`);
+        return;
+      }
+      if (tab === "privacy") return renderPrivacy();
+      if (tab === "monthly-story") {
+        const data = await getJson("/api/personal-finance/reports/named/monthly-story");
+        const story = data.data || {};
+        const ready = story.ready ? "A monthly story can be made from the rows on this computer." : "Import a bank file first. Then this page can tell the month as a short story.";
+        show(`<h3>Monthly money story</h3><p>${ready}</p><p>${data.honesty || story.honesty || "This uses imported rows only. Nothing is sent."}</p>`);
+        return;
+      }
       if (reportMap[tab]) return renderReport(reportMap[tab]);
       const moduleMap = {
         "run-rate": "run-rate",
@@ -181,14 +221,22 @@
         <input name="disposed_on" type="date" required>
         <select name="method"><option>FIFO</option><option>LIFO</option><option>SPECIFIC</option></select>
         <button>Calculate</button>
-      </form><pre id="cgt-out"></pre>`);
+      </form>
+      <form id="loss-form"><input name="tax_year" placeholder="Tax year e.g. 2025-26" required> <input name="amount" type="number" step="0.01" placeholder="Carried-forward loss" required> <button>Record capital loss</button></form>
+      <pre id="cgt-out"></pre>`);
+    document.getElementById("loss-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      await getJson("/api/personal-finance/cgt/losses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tax_year: fd.get("tax_year"), amount: Number(fd.get("amount")) }) });
+      document.getElementById("cgt-out").textContent = "Capital loss recorded. Calculate a disposal to apply it.";
+    };
     document.getElementById("cgt-form").onsubmit = async (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
       const body = Object.fromEntries(fd.entries());
       body.quantity = Number(body.quantity); body.proceeds = Number(body.proceeds);
       const data = await getJson("/api/personal-finance/cgt/wizard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      document.getElementById("cgt-out").innerHTML = pretty(data);
+      document.getElementById("cgt-out").innerHTML = pretty(data) + "<p>" + (data.loss_note || "") + "</p><p>" + (data.disclaimer || "") + "</p>";
     };
   }
 
@@ -300,7 +348,7 @@
 
   async function renderVault() {
     const data = await getJson("/api/personal-finance/vault");
-    show(`<h3>Vault</h3><p>AES-256-GCM with Argon2id. The password is never stored. If it is forgotten, the vault cannot be recovered.</p>
+    show(`<h3>Vault</h3><p>In plain words: this optional lock keeps extra-private notes on this computer. The password is never stored. If it is forgotten, the vault cannot be recovered.</p>
       <p>Vault present: ${data.vault_present}. Unlocked: ${data.unlocked}. Session-only: ${data.session_only}.</p>
       <form id="vault-form"><input name="password" type="password" placeholder="Vault password" required> <button name="act" value="setup">Set up</button> <button name="act" value="unlock">Unlock</button></form>
       <p><button id="vault-lock" type="button">Lock</button> <button id="session-on" type="button">${data.session_only ? "Turn off session-only mode" : "Use session-only mode"}</button></p>
@@ -356,7 +404,7 @@
       show(`<h3>Focus mode</h3><p class="muted">One thing at a time.</p>${insight}${next}`);
       return;
     }
-    show(`<h3>Today</h3>${insight}${next}<p class="muted">${safe}</p>
+    show(`${insight}${next}<p class="muted">${safe}</p>
       <details><summary>See the detail</summary>
         <h4>Budget vs actual</h4>${pretty(data.budget)}
         <h4>Goals</h4>${pretty(data.goals)}
@@ -365,12 +413,45 @@
 
   async function renderReport(id) {
     const data = await getJson("/api/personal-finance/reports/named/" + id);
-    show(`<h3>${id}</h3>${pretty(data.data)}`);
+    const title = id.replaceAll("-", " ");
+    const body = data.honesty || data.note || data.summary;
+    show(`<h3>${title}</h3>${body ? "<p>" + body + "</p>" : ""}${pretty(data.data)}`);
   }
 
   async function renderModule(name, tab) {
     const data = await getJson("/api/personal-finance/modules/" + name);
-    show(`<h3>${tab}</h3>${pretty(data)}`);
+    if (tab === "explain-this") {
+      const safe = data.safe_to_spend_empty || (data.safe_to_spend ? ("Safe to spend is about " + money(data.safe_to_spend.safe_total) + ".") : "");
+      const prompt = (data.focus && data.focus.prompt) || data.honesty || "Import a bank file to see this page.";
+      show(`<h3>Explain this</h3>
+        <p>In plain words: this page tells you what the app can see from the bank files you imported.</p>
+        <p>${prompt}</p>
+        <p>${safe}</p>
+        <p>If a number looks odd, open Transactions and check the matching row. The app does not move money.</p>`);
+      return;
+    }
+    if (tab === "privacy") {
+      show(`<h3>Privacy</h3>
+        <p>In plain words: your records stay on this computer.</p>
+        <p>Use Export everything if you want a backup zip. Use Delete all local records only if you mean it. Type DELETE to confirm.</p>
+        <p>The app does not connect to your bank and does not send your figures to AMTL.</p>`);
+      return;
+    }
+    if (tab === "readiness") {
+      const count = data.transaction_count ?? data.transactions ?? 0;
+      show(`<h3>Readiness</h3>
+        <p>In plain words: this page checks whether the app can see your local records.</p>
+        <p>${count ? "Imported rows are on this computer." : "No imported rows yet. Open Import and choose a bank file."}</p>
+        <p>Quality checks run on imported rows only. The app does not invent missing money.</p>`);
+      return;
+    }
+    const empty = !data || (typeof data === "object" && !Object.keys(data).length);
+    const lead = (data && (data.honesty || data.note || data.summary || data.wording)) || "";
+    if (empty) {
+      show(`<h3>${tab.replaceAll("-", " ")}</h3><p>Nothing to show yet. Import a bank file if you have not already.</p>`);
+      return;
+    }
+    show(`<h3>${tab.replaceAll("-", " ")}</h3>${lead ? "<p>" + lead + "</p>" : "<p>In plain words: this page uses the records already on this computer.</p>"}${pretty(data)}`);
   }
 
 
@@ -427,6 +508,22 @@
       try { await post(`/api/personal-finance/sms/drafts/${b.dataset.smsSend}/send`); } catch (err) { alert(err.message); }
       renderSms();
     });
+  }
+
+  async function renderPrivacy() {
+    const clock = await getJson("/api/personal-finance/clock");
+    show(`<h3>Privacy</h3>
+      <p>Your records stay in the local data folder on this computer. Nothing is sent unless you export a file yourself.</p>
+      <p>${clock.datetime_display}. Locale ${clock.locale}. Timezone ${clock.timezone}.</p>
+      <p><button id="priv-export" type="button">Export everything</button> <button id="priv-delete" type="button">Delete all local records</button></p>
+      <p id="priv-out"></p>`);
+    document.getElementById("priv-export").onclick = () => { window.location = "/api/personal-finance/export-all"; };
+    document.getElementById("priv-delete").onclick = async () => {
+      const typed = prompt("Type DELETE to remove every local record. This cannot be undone.");
+      if (typed !== "DELETE") { document.getElementById("priv-out").textContent = "Nothing was removed."; return; }
+      const result = await getJson("/api/personal-finance/delete-all", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirm: "DELETE" }) });
+      document.getElementById("priv-out").textContent = result.note;
+    };
   }
 
   window.CKPFRound1 = { renderTab };
