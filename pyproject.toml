@@ -19,7 +19,7 @@ packages = ["app"]
 "server.py" = "server.py"
 "public" = "public"
 [tool.hatch.build.targets.sdist]
-include = ["/app", "/public", "/server.py", "/tests", "/tools", "/pyproject.toml", "/README.md"]
+include = ["/app", "/public", "/server.py", "/tests", "/tools", "/pyproject.toml", "/README.md", "/LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
