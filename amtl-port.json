@@ -1,0 +1,6 @@
+{
+  "service": "CK Personal Finance",
+  "host": "vps",
+  "port": 5802,
+  "registry": "https://ports.almostmagic.io"
+}
