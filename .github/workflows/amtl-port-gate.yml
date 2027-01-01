@@ -26,7 +26,7 @@ jobs:
 
           for p in list(pathlib.Path(".").glob("systemd/*.service")) + list(pathlib.Path(".").glob("*.env.production")):
               txt = p.read_text(encoding="utf-8", errors="ignore")
-              for m in re.finditer(r"(?:^|\s)PORT=(\d{3,5})", txt):
+              for m in re.finditer(r"(?:^|\s)PORT=(\d{3,5})\b", txt):
                   ports.append((service, host, int(m.group(1)), str(p)))
 
           failed = False
